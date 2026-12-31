@@ -1,0 +1,3843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tuleeka — Watercolor Painting Studio</title>
+<style>
+  :root {
+    --desk-bg: #e8e0d5;
+    --desk-bg-2: #ded4c6;
+    --panel-bg: rgba(252, 249, 243, 0.88);
+    --panel-border: rgba(138, 120, 98, 0.22);
+    --panel-shadow: 0 10px 30px rgba(72, 56, 38, 0.10), 0 1px 2px rgba(72, 56, 38, 0.08);
+    --ink: #352e27;
+    --ink-soft: #6c6155;
+    --ink-muted: #93877a;
+    --accent: #3d6f8a;
+    --accent-soft: rgba(61, 111, 138, 0.14);
+    --accent-border: rgba(61, 111, 138, 0.45);
+    --warm-hover: rgba(138, 118, 92, 0.10);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255, 250, 242, 0.65), transparent 55%),
+      radial-gradient(ellipse at 85% 90%, rgba(196, 182, 162, 0.45), transparent 60%),
+      linear-gradient(145deg, var(--desk-bg) 0%, var(--desk-bg-2) 100%);
+  }
+
+  .studio {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    grid-template-columns: 212px 1fr 264px;
+    grid-template-areas:
+      "topbar topbar topbar"
+      "tools  stage  palette";
+    width: 100vw;
+    height: 100vh;
+    gap: 12px;
+    padding: 10px 14px 14px;
+  }
+
+  /* ── Top Bar ─────────────────────────────────────────────────────────── */
+  .topbar {
+    grid-area: topbar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(12px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-family: "Georgia", "Iowan Old Style", "Palatino Linotype", serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .wet-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(138, 120, 98, 0.08);
+    margin-right: 6px;
+  }
+
+  .wet-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c2b8aa;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .wet-dot.active {
+    background: #4e92b8;
+    box-shadow: 0 0 8px rgba(78, 146, 184, 0.65);
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--panel-border);
+    background: rgba(255, 253, 249, 0.85);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #fffdf8;
+    border-color: rgba(110, 92, 70, 0.38);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fdfbf7;
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    background: #335f77;
+    border-color: #335f77;
+  }
+
+  .btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .divider-v {
+    width: 1px;
+    height: 22px;
+    background: var(--panel-border);
+    margin: 0 2px;
+  }
+
+  /* ── Side Panels ─────────────────────────────────────────────────────── */
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(12px);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .panel::-webkit-scrollbar {
+    width: 5px;
+  }
+  .panel::-webkit-scrollbar-thumb {
+    background: rgba(138, 120, 98, 0.25);
+    border-radius: 999px;
+  }
+
+  .tools-panel { grid-area: tools; }
+  .palette-panel { grid-area: palette; }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .section + .section {
+    padding-top: 10px;
+    border-top: 1px solid rgba(138, 120, 98, 0.14);
+  }
+
+  .section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ── Brush Tool Buttons ──────────────────────────────────────────────── */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .tool-btn {
+    appearance: none;
+    border: 1px solid rgba(138, 120, 98, 0.18);
+    background: rgba(255, 253, 249, 0.72);
+    border-radius: var(--radius-sm);
+    padding: 7px 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    text-align: left;
+  }
+
+  .tool-btn:hover {
+    background: #fffdf9;
+    border-color: rgba(110, 92, 70, 0.34);
+  }
+
+  .tool-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: #21495f;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgba(61, 111, 138, 0.12);
+  }
+
+  .tool-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .tool-btn.full {
+    grid-column: span 2;
+    justify-content: center;
+  }
+
+  /* ── Size Presets ────────────────────────────────────────────────────── */
+  .size-presets {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 2px 0;
+  }
+
+  .size-dot-btn {
+    flex: 1;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(138, 120, 98, 0.16);
+    background: rgba(255, 253, 249, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .size-dot-btn:hover {
+    background: #fffdf9;
+    border-color: rgba(110, 92, 70, 0.34);
+  }
+
+  .size-dot-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  .size-dot {
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0.78;
+  }
+
+  /* ── Sliders ─────────────────────────────────────────────────────────── */
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  .control-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(138, 120, 98, 0.22);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fdfbf7;
+    border: 2px solid var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    transition: transform 0.1s ease;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fdfbf7;
+    border: 2px solid var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+
+  /* ── Paper Gradient Presets ──────────────────────────────────────────── */
+  .paper-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .paper-chip {
+    border: 1px solid rgba(138, 120, 98, 0.24);
+    border-radius: 8px;
+    padding: 5px 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    background: rgba(255, 253, 249, 0.72);
+    transition: all 0.12s ease;
+  }
+
+  .paper-chip:hover {
+    border-color: rgba(110, 92, 70, 0.42);
+  }
+
+  .paper-chip.active {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .paper-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid rgba(90, 72, 52, 0.2);
+    flex-shrink: 0;
+  }
+
+  /* ── Canvas Stage ────────────────────────────────────────────────────── */
+  .stage {
+    grid-area: stage;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 6px;
+  }
+
+  .paper-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    box-shadow:
+      0 22px 54px rgba(58, 44, 28, 0.22),
+      0 6px 16px rgba(58, 44, 28, 0.12),
+      0 0 0 1px rgba(120, 102, 78, 0.22);
+    overflow: hidden;
+    background: #faf6ee;
+  }
+
+  #paintCanvas {
+    display: block;
+    touch-action: none;
+    cursor: none;
+  }
+
+  #brushCursor {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    border: 1.5px solid rgba(40, 34, 28, 0.65);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+    transform: translate(-50%, -50%);
+    z-index: 50;
+    display: none;
+    transition: border-color 0.08s ease;
+  }
+
+  .stage-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: rgba(252, 249, 243, 0.72);
+    border: 1px solid rgba(138, 120, 98, 0.16);
+    padding: 3px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+  }
+
+  /* ── Active Color Card ───────────────────────────────────────────────── */
+  .active-color-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(255, 253, 249, 0.85);
+    border: 1px solid rgba(138, 120, 98, 0.18);
+  }
+
+  .active-color-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .active-swatch {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    border: 1px solid rgba(50, 40, 30, 0.22);
+    box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+  }
+
+  .active-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .active-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .active-hex {
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ink-muted);
+  }
+
+  .color-input-wrap {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(138, 120, 98, 0.28);
+    cursor: pointer;
+    flex-shrink: 0;
+    background: conic-gradient(from 0deg, #e74c3c, #f1c40f, #2ecc71, #3498db, #9b59b6, #e74c3c);
+  }
+
+  .color-input-wrap input[type="color"] {
+    position: absolute;
+    inset: -6px;
+    width: 44px;
+    height: 44px;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .wash-ramp {
+    height: 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(110, 92, 70, 0.16);
+    background: #faf6ee;
+    position: relative;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .ramp-mark {
+    position: absolute; top: -3px; width: 8px; height: 24px; margin-left: -4px;
+    border: 2px solid #fff; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.5);
+    pointer-events: none; display: none;
+  }
+
+  /* ── Ceramic Half-Pan Palette ────────────────────────────────────────── */
+  .pan-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 6px;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #e9e4db, #dbd4c8);
+    border: 1px solid rgba(110, 92, 70, 0.2);
+    box-shadow: inset 0 2px 5px rgba(70, 56, 38, 0.12);
+  }
+
+  .pan {
+    height: 30px;
+    border-radius: 6px;
+    background: #faf8f4;
+    padding: 3px;
+    border: 1px solid rgba(120, 104, 82, 0.24);
+    box-shadow: 0 1px 2px rgba(60, 48, 32, 0.12);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s ease, box-shadow 0.12s ease;
+  }
+
+  .pan:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 7px rgba(60, 48, 32, 0.18);
+  }
+
+  .pan.active {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    transform: translateY(-1px);
+  }
+
+  .pan-paint {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22), inset 0 -1px 2px rgba(255, 255, 255, 0.2);
+  }
+
+  /* ── Porcelain Mixing Tray ───────────────────────────────────────────── */
+  .tray-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .mode-pills {
+    display: flex;
+    background: rgba(138, 120, 98, 0.12);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .mode-pill {
+    border: none;
+    background: transparent;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    padding: 3px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .mode-pill.active {
+    background: #fffdf9;
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  .mixing-tray {
+    position: relative;
+    border-radius: 12px;
+    padding: 6px;
+    background: linear-gradient(145deg, #fdfcf9 0%, #ede8df 100%);
+    border: 1px solid rgba(138, 120, 98, 0.26);
+    box-shadow:
+      inset 0 2px 8px rgba(70, 56, 38, 0.12),
+      0 2px 6px rgba(70, 56, 38, 0.06);
+  }
+
+  #mixCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    cursor: crosshair;
+    touch-action: none;
+    box-shadow: inset 0 1px 5px rgba(70, 56, 38, 0.16);
+  }
+
+  .tray-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5px;
+  }
+
+  .mini-btn {
+    appearance: none;
+    border: 1px solid rgba(138, 120, 98, 0.22);
+    background: rgba(255, 253, 249, 0.85);
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 5px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    text-align: center;
+  }
+
+  .mini-btn:hover {
+    background: #fffdf9;
+    color: var(--ink);
+    border-color: rgba(110, 92, 70, 0.38);
+  }
+
+  .saved-wells {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .saved-well {
+    height: 24px;
+    border-radius: 999px;
+    border: 1px dashed rgba(138, 120, 98, 0.35);
+    background: rgba(255, 253, 249, 0.6);
+    cursor: pointer;
+    box-shadow: inset 0 1px 3px rgba(70, 56, 38, 0.1);
+    transition: transform 0.1s ease, border-color 0.12s ease;
+    position: relative;
+  }
+
+  .saved-well.filled {
+    border-style: solid;
+    border-color: rgba(90, 72, 52, 0.28);
+  }
+
+  .saved-well:hover {
+    transform: scale(1.06);
+  }
+
+  .saved-well-hint {
+    font-size: 10px;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .kbd-row {
+    font-size: 10px;
+    color: var(--ink-muted);
+    line-height: 1.45;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(138, 120, 98, 0.12);
+    border: 1px solid rgba(138, 120, 98, 0.2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    color: var(--ink-soft);
+  }
+
+  .studio.zen {
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr;
+    grid-template-areas: "stage";
+    gap: 0;
+    padding: 14px;
+  }
+  .studio.zen .topbar,
+  .studio.zen .tools-panel,
+  .studio.zen .palette-panel,
+  .studio.zen .stage-hint {
+    display: none;
+  }
+
+  .zen-restore {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: rgba(252, 249, 243, 0.88);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(58, 44, 28, 0.16);
+    backdrop-filter: blur(10px);
+    transition: background 0.14s ease, transform 0.1s ease;
+  }
+  .zen-restore:hover {
+    background: #fffdf9;
+    transform: translateY(-1px);
+  }
+  .zen-restore svg {
+    width: 14px;
+    height: 14px;
+  }
+  .studio.zen ~ .zen-restore {
+    display: inline-flex;
+  }
+
+  /* ── Resize Canvas Modal ─────────────────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(45, 36, 26, 0.34);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 120;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal {
+    width: 100%;
+    max-width: 400px;
+    background: rgba(252, 249, 243, 0.97);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(45, 34, 22, 0.25);
+    padding: 18px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-family: "Georgia", "Iowan Old Style", "Palatino Linotype", serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .modal-close {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .modal-close:hover {
+    background: var(--warm-hover);
+    color: var(--ink);
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .preset-card {
+    appearance: none;
+    border: 1px solid rgba(138, 120, 98, 0.22);
+    background: rgba(255, 253, 249, 0.85);
+    border-radius: 10px;
+    padding: 8px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink);
+    transition: all 0.12s ease;
+  }
+  .preset-card:hover {
+    border-color: rgba(110, 92, 70, 0.42);
+    background: #fffdf9;
+  }
+  .preset-card.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+  .preset-shape {
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 2px;
+    background: rgba(253, 249, 240, 0.9);
+  }
+  .preset-card.active .preset-shape {
+    border-color: var(--accent);
+  }
+  .preset-name {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .preset-dim {
+    font-size: 9.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ink-muted);
+  }
+  .dim-inputs {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 8px;
+  }
+  .dim-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dim-field label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .dim-field input[type="number"] {
+    width: 100%;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(138, 120, 98, 0.28);
+    background: #fffdf9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .dim-field input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .dim-x {
+    font-size: 13px;
+    color: var(--ink-muted);
+    padding-bottom: 8px;
+  }
+  .resize-modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .resize-mode-btn {
+    appearance: none;
+    border: 1px solid rgba(138, 120, 98, 0.22);
+    background: rgba(255, 253, 249, 0.78);
+    border-radius: 8px;
+    padding: 6px 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .resize-mode-btn:hover {
+    border-color: rgba(110, 92, 70, 0.38);
+    color: var(--ink);
+  }
+  .resize-mode-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: #21495f;
+    font-weight: 600;
+  }
+  .modal-note {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    line-height: 1.4;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(138, 120, 98, 0.14);
+  }
+
+  /* ── Toast ───────────────────────────────────────────────────────────── */
+  .toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(45, 38, 32, 0.88);
+    color: #fbf7ef;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 100;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 1180px) {
+    .brand-sub { display: none; }
+    .topbar .btn { padding: 5px 8px; font-size: 11.5px; gap: 4px; }
+    .wet-indicator { padding: 4px 8px; font-size: 10.5px; margin-right: 2px; }
+  }
+  @media (max-width: 1040px) {
+    .studio {
+      grid-template-columns: 186px 1fr 236px;
+      gap: 8px;
+      padding: 8px;
+    }
+    .topbar { padding: 0 10px; }
+    .topbar .btn { padding: 5px 7px; font-size: 11px; }
+  }
+</style>
+
+<style id="ux-upgrade">
+:root{--ink:#1f2024;--ink-soft:#45474f;--ink-muted:#6b6d76;--accent:#4b5bd7;--accent-soft:rgba(75,91,215,.13);--accent-border:#4b5bd7;--panel-bg:#fff;--panel-border:#e2e2e6;--panel-shadow:0 2px 12px rgba(20,20,30,.12)}
+html,body{background:#ececef}
+.studio{display:block;position:relative;padding:0}
+.stage{margin:64px 68px 0;height:calc(100% - 64px)}
+.studio.zen{padding:0}.studio.zen .stage{margin:0;height:100%}
+.topbar{position:absolute;z-index:45;top:10px;left:12px;right:12px;height:48px;padding:0 8px 0 14px}
+.brand-sub,.wet-indicator #wetLabel,.stage-hint,.kbd-row,.saved-well-hint,.section-label>span[style]{display:none}
+.topbar .btn,.topbar .btn span,.tool-btn,.paper-chip,.zen-restore{font-size:0;gap:0}
+.topbar .btn{width:36px;height:36px;padding:0;justify-content:center;border-color:transparent;background:transparent}
+.topbar .btn:hover:not(:disabled){background:#f0f0f3;border-color:transparent}
+.topbar .btn.primary{background:var(--accent);margin-left:4px}
+.topbar .btn.primary:hover:not(:disabled){background:#3b49b8}
+.topbar .btn svg{width:18px;height:18px}
+.rail{position:fixed;z-index:46;left:12px;top:68px;max-height:calc(100% - 80px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding:4px;background:#fff;border:1px solid var(--panel-border);border-radius:14px;box-shadow:var(--panel-shadow)}
+.rail .tool-grid{display:flex;flex-direction:column;gap:4px}
+.rail.closed .tool-grid,.rail.closed .rail-sep{display:none}
+.rail button,.fab{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.rail button:hover{background:#f0f0f3}
+.rail button svg{width:20px;height:20px}
+.rail .tool-btn.active,.rail button[aria-expanded=true]:not(.collapse){background:var(--accent-soft);color:var(--accent)}
+.rail-sep{height:1px;flex-shrink:0;margin:2px 6px;background:var(--panel-border)}
+.rail.closed .collapse svg{transform:rotate(180deg)}
+.fab{position:fixed;z-index:46;right:12px;top:68px;background:#fff;border:1px solid var(--panel-border);box-shadow:var(--panel-shadow)}
+.fab i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.fab[aria-expanded=true]{outline:2px solid var(--accent)}
+.studio .panel{position:fixed;z-index:40;top:68px;width:252px;max-height:calc(100% - 80px);padding:14px;gap:12px;visibility:hidden;opacity:0;transition:transform .18s,opacity .18s,visibility .18s}
+.studio .tools-panel{left:68px;transform:translateX(-16px)}
+.studio .palette-panel{right:60px;transform:translateX(16px)}
+.studio .panel.open{visibility:visible;opacity:1;transform:none}
+.studio.zen .panel,.studio.zen .rail,.studio.zen .fab{display:none}
+.panel>.section{flex-shrink:0}
+.section-label,.section-label .control-val{text-transform:none;letter-spacing:0;font-size:12px}
+.ico{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tools-panel .section:first-child{display:none}
+.tools-panel .section:nth-child(2){border-top:0;padding-top:0}
+.size-dot-btn{height:34px}
+.paper-grid{grid-template-columns:repeat(4,1fr)}
+.paper-chip{justify-content:center;height:38px;padding:4px}
+.paper-swatch{width:26px;height:26px}
+.control-head{align-items:center}
+input[type=range]{height:6px;margin:6px 0;background:linear-gradient(90deg,var(--accent) var(--p,50%),#e2e2e6 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{width:18px;height:18px}
+.pan{height:36px}.saved-well{height:32px}
+.saved-well:not(.filled)::after{content:"+";color:var(--ink-muted)}
+.mode-pill,.mini-btn{display:flex;align-items:center;justify-content:center;min-width:34px;min-height:30px}
+.zen-restore{width:40px;height:40px;padding:0;justify-content:center}
+.zen-restore svg{width:18px;height:18px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:600px){.brand,.wet-indicator,.divider-v{display:none}.topbar{padding:0 4px;overflow-x:auto}.stage{margin:64px 8px 0 60px}.studio .palette-panel{right:12px;top:116px;max-height:calc(100% - 128px)}}
+
+.studio{--bar:52px;display:flow-root}
+.studio .stage{margin:var(--bar) 0 0 var(--bar);height:calc(100% - var(--bar));padding:16px}
+.studio.zen .stage{margin:0;height:100%}
+.studio .topbar{top:0;left:0;right:0;height:var(--bar);border-width:0 0 1px;border-radius:0}
+.studio .rail{left:0;top:52px;bottom:0;width:52px;max-height:none;align-items:center;padding:6px 0;border-width:0 1px 0 0;border-radius:0}
+.studio .panel{top:52px;bottom:0;max-height:none;border-radius:0;border-width:0 1px}
+.studio .tools-panel{left:52px;right:auto}
+.studio .palette-panel{right:0;left:auto;top:52px;max-height:none}
+.studio .rail .fab{position:static;background:transparent;border:0;box-shadow:none}
+.tip{position:fixed;z-index:200;max-width:220px;padding:5px 8px;border-radius:6px;background:#1f2024;color:#fff;font-size:12px;line-height:1.35;pointer-events:none;display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="studio">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Tuleeka</span>
+      <span class="brand-sub">Digital Watercolor Studio</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="wet-indicator" title="Paper surface moisture">
+        <span class="wet-dot" id="wetDot"></span>
+        <span id="wetLabel">Paper dry</span>
+      </div>
+      <button class="btn" id="btnUndo" title="Undo (Ctrl/Cmd + Z)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        Undo
+      </button>
+      <button class="btn" id="btnRedo" title="Redo (Ctrl/Cmd + Shift + Z)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        Redo
+      </button>
+      <div class="divider-v"></div>
+      <button class="btn" id="btnMist" title="Lightly mist entire sheet with water for wet-on-wet bleeding">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        Mist Paper
+      </button>
+      <button class="btn" id="btnDry" title="Dry all wet washes instantly so you can glaze the next layer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        Dry Now
+      </button>
+      <button class="btn" id="btnResize" title="Resize canvas dimensions or aspect ratio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span id="canvasSizeLabel">1260×840</span>
+      </button>
+      <button class="btn" id="btnClear" title="Start a fresh pale gradient sheet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        New Sheet
+      </button>
+      <button class="btn" id="btnHideToolbars" title="Hide toolbars for distraction-free painting (H or Tab)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        Hide UI
+      </button>
+      <button class="btn primary" id="btnExport" title="Save painting as high-resolution PNG">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PNG
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Panel: Brushes & Paper -->
+  <aside class="panel tools-panel">
+    <div class="section">
+      <div class="section-label">Brushes</div>
+      <div class="tool-grid" id="toolGrid">
+        <button class="tool-btn active" data-tool="round" title="Classic soft watercolor round brush">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>
+          Round
+        </button>
+        <button class="tool-btn" data-tool="flat" title="Wide flat wash brush for smooth gradients">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="8" rx="1"/><path d="M6 11v3a2 2 0 0 0 2 2h2v5h4v-5h2a2 2 0 0 0 2-2v-3"/></svg>
+          Flat Wash
+        </button>
+        <button class="tool-btn" data-tool="detail" title="Fine detail brush — sharp lines on dry paper, subtle bleed on wet paper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+          Detail
+        </button>
+        <button class="tool-btn" data-tool="water" title="Clean water brush — softens and bleeds colors">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          Water
+        </button>
+        <button class="tool-btn" data-tool="blot" title="Damp sponge — lifts wet or soft pigment back to paper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21.6 7.4c.8.8.8 2 0 2.8L11.8 20"/></svg>
+          Blot / Lift
+        </button>
+        <button class="tool-btn" data-tool="splatter" title="Organic watercolor droplet splatter">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="10" r="2.2"/><circle cx="15.5" cy="7" r="1.7"/><circle cx="17.5" cy="14" r="2.6"/><circle cx="11" cy="16.5" r="1.6"/><circle cx="6.5" cy="16" r="1.1"/><circle cx="12.5" cy="11.2" r="1.2"/></svg>
+          Splatter
+        </button>
+        <button class="tool-btn full" data-tool="picker" title="Sample mixed color directly from painting (Alt + Click)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22l1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4z"/></svg>
+          Pick Color from Canvas
+        </button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">
+        <span>Brush Size</span>
+        <span class="control-val" id="sizeVal">36 px</span>
+      </div>
+      <div class="size-presets" id="sizePresets">
+        <button class="size-dot-btn" data-size="10" title="Fine (10 px)"><span class="size-dot" style="width:4px;height:4px"></span></button>
+        <button class="size-dot-btn" data-size="20" title="Small (20 px)"><span class="size-dot" style="width:7px;height:7px"></span></button>
+        <button class="size-dot-btn active" data-size="36" title="Medium (36 px)"><span class="size-dot" style="width:11px;height:11px"></span></button>
+        <button class="size-dot-btn" data-size="60" title="Large (60 px)"><span class="size-dot" style="width:15px;height:15px"></span></button>
+        <button class="size-dot-btn" data-size="92" title="Wash (92 px)"><span class="size-dot" style="width:19px;height:19px"></span></button>
+      </div>
+      <input type="range" id="sizeSlider" min="4" max="130" value="36" />
+    </div>
+
+    <div class="section">
+      <div class="section-label">Flow &amp; Drying</div>
+      <div class="control-row">
+        <div class="control-head">
+          <span>Water / Bleed</span>
+          <span class="control-val" id="waterVal">72%</span>
+        </div>
+        <input type="range" id="waterSlider" min="0" max="100" value="72" />
+      </div>
+      <div class="control-row">
+        <div class="control-head">
+          <span>Pigment Load</span>
+          <span class="control-val" id="pigmentVal">58%</span>
+        </div>
+        <input type="range" id="pigmentSlider" min="5" max="100" value="58" />
+      </div>
+      <div class="control-row">
+        <div class="control-head">
+          <span>Gradient Fade</span>
+          <span class="control-val" id="fadeVal">30%</span>
+        </div>
+        <input type="range" id="fadeSlider" min="0" max="100" value="30" />
+      </div>
+      <div class="control-row">
+        <div class="control-head">
+          <span>Dry Speed</span>
+          <span class="control-val" id="dryVal">32%</span>
+        </div>
+        <input type="range" id="drySlider" min="5" max="100" value="32" />
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Paper Gradient</div>
+      <div class="paper-grid" id="paperGrid"></div>
+    </div>
+
+    <div class="section kbd-row">
+      <div><span class="kbd">[</span> <span class="kbd">]</span> Brush size &nbsp; <span class="kbd">Alt</span> Pick color</div>
+      <div><span class="kbd">W</span> Water &nbsp; <span class="kbd">D</span> Dry &nbsp; <span class="kbd">H</span> Hide UI</div>
+      <div><span class="kbd">Ctrl+Z</span> Undo &nbsp; <span class="kbd">Tab</span> Focus</div>
+    </div>
+  </aside>
+
+  <!-- Center Stage: Pale Gradient Paper Canvas -->
+  <main class="stage" id="stage">
+    <div class="paper-frame" id="paperFrame">
+      <canvas id="paintCanvas"></canvas>
+    </div>
+    <div class="stage-hint">Paint wet-on-wet to blend &bull; Let washes dry to glaze &amp; form natural bloom edges</div>
+  </main>
+
+  <!-- Right Panel: Color Pans & Interactive Porcelain Mixing Tray -->
+  <aside class="panel palette-panel">
+    <div class="section">
+      <div class="section-label">Active Color</div>
+      <div class="active-color-card">
+        <div class="active-color-row">
+          <div class="active-swatch" id="activeSwatch"></div>
+          <div class="active-meta">
+            <span class="active-name" id="activeName">Ultramarine Blue</span>
+            <span class="active-hex" id="activeHex">#355bc8</span>
+          </div>
+          <div class="color-input-wrap" title="Pick any custom pigment color">
+            <input type="color" id="customColorInput" value="#355bc8" />
+          </div>
+        </div>
+        <div class="wash-ramp" id="washRamp" title="Translucent wash dilution gradient on pale paper"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">
+        <span>Pigment Pans</span>
+        <span style="font-size:9.5px;text-transform:none;letter-spacing:0;color:var(--ink-muted)">Click to select</span>
+      </div>
+      <div class="pan-grid" id="panGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="tray-header">
+        <span class="section-label">Mixing Dish</span>
+        <div class="mode-pills">
+          <button class="mode-pill active" id="modeMix" title="Swirl & blend paints physically, picks color">Mix &amp; Pick</button>
+          <button class="mode-pill" id="modeDab" title="Drop active pigment blobs into dish">Dab Paint</button>
+        </div>
+      </div>
+      <div class="mixing-tray">
+        <canvas id="mixCanvas" width="220" height="128"></canvas>
+      </div>
+      <div class="tray-actions">
+        <button class="mini-btn" id="btnTrayDab" title="Drop a dab of the active color into the dish">+ Drop Color</button>
+        <button class="mini-btn" id="btnTrayWater" title="Add water to dilute & blend colors in the dish">+ Water</button>
+        <button class="mini-btn" id="btnTrayClear" title="Wipe the porcelain dish clean">Clean</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">
+        <span>Saved Mixes</span>
+        <span style="font-size:9.5px;text-transform:none;letter-spacing:0;color:var(--ink-muted)">Click save/use</span>
+      </div>
+      <div class="saved-wells" id="savedWells">
+        <button class="saved-well" data-slot="0" title="Click to store active color (Right-click to overwrite)"></button>
+        <button class="saved-well" data-slot="1" title="Click to store active color (Right-click to overwrite)"></button>
+        <button class="saved-well" data-slot="2" title="Click to store active color (Right-click to overwrite)"></button>
+        <button class="saved-well" data-slot="3" title="Click to store active color (Right-click to overwrite)"></button>
+      </div>
+      <div class="saved-well-hint">Right-click a filled swatch to replace it</div>
+    </div>
+  </aside>
+</div>
+
+<button class="zen-restore" id="btnShowToolbars" title="Show toolbars (H or Tab)">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+  Show Toolbars
+</button>
+
+<div class="modal-backdrop" id="resizeModal" role="dialog" aria-modal="true" aria-labelledby="resizeModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title" id="resizeModalTitle">Resize Canvas</span>
+      <button class="modal-close" id="btnCloseResize" title="Close">&times;</button>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Paper Presets</div>
+      <div class="preset-grid" id="resizePresetGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Custom Size (px)</div>
+      <div class="dim-inputs">
+        <div class="dim-field">
+          <label for="resizeW">Width (360–1800)</label>
+          <input type="number" id="resizeW" min="360" max="1800" step="3" value="1260" />
+        </div>
+        <span class="dim-x">&times;</span>
+        <div class="dim-field">
+          <label for="resizeH">Height (360–1800)</label>
+          <input type="number" id="resizeH" min="360" max="1800" step="3" value="840" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Existing Artwork</div>
+      <div class="resize-modes" id="resizeModes">
+        <button class="resize-mode-btn active" data-mode="center" title="Keep brushwork scale and center on new sheet">Center</button>
+        <button class="resize-mode-btn" data-mode="scale" title="Stretch or shrink artwork to fill the new sheet">Scale to Fit</button>
+        <button class="resize-mode-btn" data-mode="clear" title="Start fresh on a blank pale gradient sheet">Fresh Sheet</button>
+      </div>
+      <div class="modal-note">Dimensions snap to multiples of 3 px for crisp rendering. Resizing resets undo history.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="btnCancelResize">Cancel</button>
+      <button class="btn primary" id="btnApplyResize">Apply Size</button>
+    </div>
+  </div>
+</div>
+
+<div id="brushCursor"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * 1. SPECTRAL 6-BAND SUBTRACTIVE COLOR ENGINE (Beer-Lambert Physics)
+   *    Blue + Yellow -> luminous Green
+   *    Red  + Yellow -> vibrant Orange
+   *    Red  + Blue   -> velvety Violet
+   *    Ultramarine + Burnt Sienna -> Payne's Neutral Gray
+   * ===================================================================== */
+  const BANDS = 6;
+  const WHITE = BANDS;          // extra storage layer: opaque white (absorbs no light, covers instead)
+  const LAYERS = BANDS + 1;
+  const whiteCover = (amount) => 1 - Math.exp(-amount * 9);
+  const withWhite = (rgb, amount) => rgb.map((c) => Math.round(c + (255 - c) * whiteCover(amount)));
+  const RAW_M = [
+    [0.06, 0.00, 0.40], // 0: violet
+    [0.00, 0.02, 0.60], // 1: blue
+    [0.00, 0.36, 0.08], // 2: cyan-green
+    [0.06, 0.62, 0.00], // 3: yellow-green
+    [0.44, 0.06, 0.00], // 4: amber-orange
+    [0.54, 0.00, 0.00], // 5: red
+  ];
+  const COL_SUM = [0, 0, 0];
+  for (let i = 0; i < BANDS; i++) {
+    for (let c = 0; c < 3; c++) COL_SUM[c] += RAW_M[i][c];
+  }
+  const M0 = new Float32Array(BANDS);
+  const M1 = new Float32Array(BANDS);
+  const M2 = new Float32Array(BANDS);
+  for (let i = 0; i < BANDS; i++) {
+    M0[i] = RAW_M[i][0] / COL_SUM[0];
+    M1[i] = RAW_M[i][1] / COL_SUM[1];
+    M2[i] = RAW_M[i][2] / COL_SUM[2];
+  }
+
+  // Fast LUTs for exp(-d) and linear->sRGB conversion
+  const EXP_MAX = 8.0;
+  const EXP_LUT_SIZE = 4096;
+  const EXP_LUT = new Float32Array(EXP_LUT_SIZE);
+  const EXP_SCALE = (EXP_LUT_SIZE - 1) / EXP_MAX;
+  for (let i = 0; i < EXP_LUT_SIZE; i++) {
+    EXP_LUT[i] = Math.exp(-i / EXP_SCALE);
+  }
+  function fastExpNeg(d) {
+    if (d <= 0) return 1.0;
+    if (d >= EXP_MAX) return EXP_LUT[EXP_LUT_SIZE - 1];
+    return EXP_LUT[(d * EXP_SCALE) | 0];
+  }
+
+  const SRGB_LUT_SIZE = 4096;
+  const SRGB_LUT = new Uint8Array(SRGB_LUT_SIZE);
+  for (let i = 0; i < SRGB_LUT_SIZE; i++) {
+    const v = i / (SRGB_LUT_SIZE - 1);
+    const s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    SRGB_LUT[i] = Math.max(0, Math.min(255, Math.round(s * 255)));
+  }
+  function linToSRGB255(v) {
+    if (v <= 0) return 0;
+    if (v >= 1) return 255;
+    return SRGB_LUT[(v * (SRGB_LUT_SIZE - 1)) | 0];
+  }
+
+  function srgbToLin(c) {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rgbToHex(r, g, b) {
+    const h = (x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0');
+    return '#' + h(r) + h(g) + h(b);
+  }
+
+  // Convert any sRGB color -> 6-band Beer-Lambert optical density
+  // Uses multiplicative projection so pure colors match accurately AND mix subtractively!
+  function rgbToDensity(r, g, b) {
+    if (Math.min(r, g, b) >= 245) {
+      const white = new Float32Array(LAYERS);
+      white[WHITE] = 1;
+      return white;
+    }
+    const lr = Math.max(0.008, srgbToLin(r));
+    const lg = Math.max(0.008, srgbToLin(g));
+    const lb = Math.max(0.008, srgbToLin(b));
+    const R = [
+      Math.pow(lb, 0.92) * Math.pow(lr, 0.08),
+      lb,
+      Math.pow(lg, 0.72) * Math.pow(lb, 0.28),
+      lg,
+      Math.pow(lr, 0.80) * Math.pow(lg, 0.20),
+      lr,
+    ];
+    const tgt = [lr, lg, lb];
+    const M = [M0, M1, M2];
+    for (let it = 0; it < 10; it++) {
+      const cur = [0, 0, 0];
+      for (let i = 0; i < BANDS; i++) {
+        cur[0] += R[i] * M0[i];
+        cur[1] += R[i] * M1[i];
+        cur[2] += R[i] * M2[i];
+      }
+      for (let i = 0; i < BANDS; i++) {
+        let f = 1;
+        for (let c = 0; c < 3; c++) {
+          const w = M[c][i];
+          if (w > 0.001) f *= Math.pow(tgt[c] / Math.max(1e-4, cur[c]), w);
+        }
+        R[i] = Math.max(0.006, Math.min(0.999, R[i] * f));
+      }
+    }
+    const d = new Float32Array(LAYERS);
+    for (let i = 0; i < BANDS; i++) d[i] = -Math.log(R[i]);
+    return d;
+  }
+
+  function densityToRgb(d, scale = 1.0) {
+    let lr = 0, lg = 0, lb = 0;
+    for (let i = 0; i < BANDS; i++) {
+      const t = fastExpNeg(d[i] * scale);
+      lr += t * M0[i];
+      lg += t * M1[i];
+      lb += t * M2[i];
+    }
+    return [linToSRGB255(lr), linToSRGB255(lg), linToSRGB255(lb)];
+  }
+
+  function copyDensity(d) {
+    const out = new Float32Array(LAYERS);
+    out.set(d);
+    return out;
+  }
+
+  /* =====================================================================
+   * 2. CURATED WATERCOLOR PIGMENTS & PALE GRADIENT PAPER PRESETS
+   * ===================================================================== */
+  const PIGMENTS = [
+    { name: 'Lemon Yellow',      hex: '#f5dd36', gran: 0.10 },
+    { name: 'Gamboge',           hex: '#f0b228', gran: 0.14 },
+    { name: 'Yellow Ochre',      hex: '#cfa042', gran: 0.50 },
+    { name: 'Vermilion',         hex: '#e25a2b', gran: 0.22 },
+    { name: 'Alizarin Crimson',  hex: '#b2223d', gran: 0.15 },
+    { name: 'Rose Madder',       hex: '#d45a82', gran: 0.12 },
+    { name: 'Imperial Violet',   hex: '#6d3f9c', gran: 0.28 },
+    { name: 'Ultramarine Blue',  hex: '#355bc8', gran: 0.58 },
+    { name: 'Cerulean Blue',     hex: '#2b94d2', gran: 0.62 },
+    { name: 'Prussian Blue',     hex: '#1c4f7a', gran: 0.30 },
+    { name: 'Viridian',          hex: '#1e8a72', gran: 0.45 },
+    { name: 'Sap Green',         hex: '#5e8c3c', gran: 0.26 },
+    { name: 'Burnt Sienna',      hex: '#a84d27', gran: 0.52 },
+    { name: 'Raw Umber',         hex: '#6b533b', gran: 0.56 },
+    { name: "Payne's Grey",      hex: '#3b4a5e', gran: 0.40 },
+    { name: 'Neutral Tint',      hex: '#2e2b2c', gran: 0.22 },
+    { name: 'Titanium White',    hex: '#ffffff', gran: 0.05 },
+  ].map((p) => {
+    const [r, g, b] = hexToRgb(p.hex);
+    return { ...p, r, g, b, density: rgbToDensity(r, g, b) };
+  });
+
+  const PAPER_PRESETS = [
+    {
+      id: 'ivory',
+      name: 'Warm Ivory',
+      c0: [253, 249, 240],
+      c1: [246, 238, 224],
+      c2: [233, 232, 227],
+      css: 'linear-gradient(135deg, #fdf9f0, #f6eee0 55%, #e9e8e3)',
+    },
+    {
+      id: 'blush',
+      name: 'Dawn Blush',
+      c0: [253, 246, 242],
+      c1: [247, 232, 228],
+      c2: [234, 230, 236],
+      css: 'linear-gradient(135deg, #fdf6f2, #f7e8e4 55%, #eae6ec)',
+    },
+    {
+      id: 'mist',
+      name: 'Morning Mist',
+      c0: [245, 249, 251],
+      c1: [232, 240, 245],
+      c2: [228, 231, 236],
+      css: 'linear-gradient(135deg, #f5f9fb, #e8f0f5 55%, #e4e7ec)',
+    },
+    {
+      id: 'parchment',
+      name: 'Antique Cream',
+      c0: [250, 244, 228],
+      c1: [240, 229, 206],
+      c2: [225, 214, 194],
+      css: 'linear-gradient(135deg, #faf4e4, #f0e5ce 55%, #e1d6c2)',
+    },
+  ];
+
+  /* =====================================================================
+   * 3. PROCEDURAL NOISE (Cold-Press Paper Tooth & Organic Bleed)
+   * ===================================================================== */
+  function hash2(x, y, seed) {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+    n = (n ^ (n >>> 13)) | 0;
+    n = Math.imul(n, 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+
+  function smoothNoise(x, y, seed) {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const xf = x - xi;
+    const yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi, seed);
+    const b = hash2(xi + 1, yi, seed);
+    const c = hash2(xi, yi + 1, seed);
+    const d = hash2(xi + 1, yi + 1, seed);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+
+  function fbm(x, y, seed, octaves = 4) {
+    let val = 0, amp = 0.5, freq = 1, norm = 0;
+    for (let o = 0; o < octaves; o++) {
+      val += smoothNoise(x * freq, y * freq, seed + o * 17) * amp;
+      norm += amp;
+      amp *= 0.5;
+      freq *= 2.02;
+    }
+    return val / norm;
+  }
+
+  /* =====================================================================
+   * 4. CORE SIMULATION STATE (High-Speed TypedArray Fluid Grid)
+   * ===================================================================== */
+  const DISP_SCALE = 3;
+  let SIM_W = 420;
+  let SIM_H = 280;
+  let CELLS = SIM_W * SIM_H;
+  let DISP_W = SIM_W * DISP_SCALE;
+  let DISP_H = SIM_H * DISP_SCALE;
+  let currentPaperSeed = 13;
+
+  const paintCanvas = document.getElementById('paintCanvas');
+  paintCanvas.width = DISP_W;
+  paintCanvas.height = DISP_H;
+  const pCtx = paintCanvas.getContext('2d');
+
+  // Offscreen simulation pixel buffer
+  const simCanvas = document.createElement('canvas');
+  simCanvas.width = SIM_W;
+  simCanvas.height = SIM_H;
+  const sCtx = simCanvas.getContext('2d');
+  let simImg = sCtx.createImageData(SIM_W, SIM_H);
+  let simPixels = simImg.data;
+
+  // Offscreen pale gradient paper base + high-res tooth overlay
+  const paperTexCanvas = document.createElement('canvas');
+  paperTexCanvas.width = DISP_W;
+  paperTexCanvas.height = DISP_H;
+  const paperTexCtx = paperTexCanvas.getContext('2d');
+
+  // High-resolution crisp layer for the Detail brush (razor-sharp on dry paper)
+  const detailCanvas = document.createElement('canvas');
+  detailCanvas.width = DISP_W;
+  detailCanvas.height = DISP_H;
+  const detailCtx = detailCanvas.getContext('2d', { willReadFrequently: true });
+  let detailHasInk = false;
+  let detailBounds = { x0: DISP_W, y0: DISP_H, x1: 0, y1: 0 };
+
+  function resetDetailBounds() {
+    detailHasInk = false;
+    detailBounds = { x0: DISP_W, y0: DISP_H, x1: 0, y1: 0 };
+  }
+
+  function expandDetailBounds(x0, y0, x1, y1) {
+    detailHasInk = true;
+    detailBounds.x0 = Math.max(0, Math.min(detailBounds.x0, Math.floor(x0)));
+    detailBounds.y0 = Math.max(0, Math.min(detailBounds.y0, Math.floor(y0)));
+    detailBounds.x1 = Math.min(DISP_W, Math.max(detailBounds.x1, Math.ceil(x1)));
+    detailBounds.y1 = Math.min(DISP_H, Math.max(detailBounds.y1, Math.ceil(y1)));
+  }
+
+  function renderDispRect(dx, dy, dw, dh) {
+    const sx = Math.max(0, Math.floor(dx / DISP_SCALE));
+    const sy = Math.max(0, Math.floor(dy / DISP_SCALE));
+    const ex = Math.min(SIM_W, Math.ceil((dx + dw) / DISP_SCALE));
+    const ey = Math.min(SIM_H, Math.ceil((dy + dh) / DISP_SCALE));
+    const sw = ex - sx;
+    const sh = ey - sy;
+    if (sw <= 0 || sh <= 0) return;
+    const x = sx * DISP_SCALE;
+    const y = sy * DISP_SCALE;
+    const w = sw * DISP_SCALE;
+    const h = sh * DISP_SCALE;
+    pCtx.save();
+    pCtx.globalCompositeOperation = 'source-over';
+    pCtx.imageSmoothingEnabled = true;
+    pCtx.imageSmoothingQuality = 'high';
+    pCtx.drawImage(simCanvas, sx, sy, sw, sh, x, y, w, h);
+    if (detailHasInk) {
+      pCtx.globalCompositeOperation = 'multiply';
+      pCtx.globalAlpha = 1.0;
+      pCtx.drawImage(detailCanvas, x, y, w, h, x, y, w, h);
+    }
+    pCtx.globalCompositeOperation = 'multiply';
+    pCtx.globalAlpha = 0.42;
+    pCtx.drawImage(paperTexCanvas, x, y, w, h, x, y, w, h);
+    pCtx.restore();
+  }
+
+  // Field arrays
+  let wet = new Float32Array(CELLS);       // surface water amount [0..1.6]
+  let wetNext = new Float32Array(CELLS);
+  let wetBleed = new Float32Array(CELLS);  // how far each wet cell may spread (0 = not at all)
+  // 72% (the default) and above spread fully; below that it falls to none at 0%
+  const bleedFor = (water) => Math.pow(Math.min(1, water / 0.72), 1.5);
+  const holds = (i) => wetBleed[i] === 0 && wet[i] > 0.02; // wet paint laid with no bleed
+  function setBleed(i, amount) {
+    wetBleed[i] = amount > 0 && wet[i] > 0.05 ? Math.max(wetBleed[i], amount) : amount;
+  }
+  let wetGran = new Float32Array(CELLS);   // weighted granulation propensity
+  let grain = new Float32Array(CELLS);     // paper heightfield [0..1] (0=valley, 1=peak)
+  let perm = new Float32Array(CELLS);      // organic fiber permeability
+
+  // Paper base gradient RGB (0..1 linear-ish multiplier at sim resolution)
+  let paperR = new Float32Array(CELLS);
+  let paperG = new Float32Array(CELLS);
+  let paperB = new Float32Array(CELLS);
+
+  // 6-band Beer-Lambert optical density fields for wet (mobile) & dry (fixed) pigment
+  let wetD = Array.from({ length: LAYERS }, () => new Float32Array(CELLS));
+  let wetDNext = Array.from({ length: LAYERS }, () => new Float32Array(CELLS));
+  let dryD = Array.from({ length: LAYERS }, () => new Float32Array(CELLS));
+
+  // Dirty bounding box for ultra-fast active simulation & rendering
+  let dMinX = SIM_W, dMinY = SIM_H, dMaxX = -1, dMaxY = -1;
+  let needsFullRender = true;
+  let totalWetMass = 0;
+
+  function markDirty(x0, y0, x1, y1) {
+    const pad = 4;
+    if (x0 - pad < dMinX) dMinX = Math.max(1, Math.floor(x0 - pad));
+    if (y0 - pad < dMinY) dMinY = Math.max(1, Math.floor(y0 - pad));
+    if (x1 + pad > dMaxX) dMaxX = Math.min(SIM_W - 2, Math.ceil(x1 + pad));
+    if (y1 + pad > dMaxY) dMaxY = Math.min(SIM_H - 2, Math.ceil(y1 + pad));
+  }
+
+  function buildPaperHeightfield(seed = 13) {
+    for (let y = 0; y < SIM_H; y++) {
+      for (let x = 0; x < SIM_W; x++) {
+        const i = y * SIM_W + x;
+        // Cold-press cotton tooth: blend coarse dips + crisp micro tooth
+        const coarse = fbm(x * 0.045, y * 0.045, seed, 3);
+        const fine = fbm(x * 0.24, y * 0.24, seed + 51, 3);
+        const grit = hash2(x, y, seed + 99);
+        const h = Math.max(0, Math.min(1, coarse * 0.38 + fine * 0.44 + grit * 0.18));
+        grain[i] = h;
+        // Organic anisotropic permeability creates feathery blooming edges
+        perm[i] = 0.62 + fbm(x * 0.085, y * 0.085, seed + 137, 3) * 0.72;
+      }
+    }
+  }
+
+  function buildPaperGradient(preset) {
+    const [r0, g0, b0] = preset.c0;
+    const [r1, g1, b1] = preset.c1;
+    const [r2, g2, b2] = preset.c2;
+
+    // 1. Sim-resolution pale gradient paper RGB + gentle cold-press tooth shading
+    for (let y = 0; y < SIM_H; y++) {
+      const ny = y / (SIM_H - 1);
+      for (let x = 0; x < SIM_W; x++) {
+        const nx = x / (SIM_W - 1);
+        const i = y * SIM_W + x;
+        // Diagonal + soft radial luminosity
+        const tRaw = nx * 0.62 + ny * 0.46;
+        const rad = Math.hypot(nx - 0.36, ny - 0.28);
+        const t = Math.max(0, Math.min(1, tRaw * 0.72 + rad * 0.34));
+        let r, g, b;
+        if (t < 0.5) {
+          const k = t * 2;
+          r = r0 + (r1 - r0) * k;
+          g = g0 + (g1 - g0) * k;
+          b = b0 + (b1 - b0) * k;
+        } else {
+          const k = (t - 0.5) * 2;
+          r = r1 + (r2 - r1) * k;
+          g = g1 + (g2 - g1) * k;
+          b = b1 + (b2 - b1) * k;
+        }
+        // Subtle vignette near paper edges
+        const edge = Math.max(Math.abs(nx - 0.5) * 2, Math.abs(ny - 0.5) * 2);
+        const vig = 1.0 - Math.pow(Math.max(0, edge - 0.58) / 0.42, 2.0) * 0.045;
+        // Subtle paper tooth shading
+        const tooth = 0.968 + grain[i] * 0.044;
+        const mul = vig * tooth;
+        paperR[i] = Math.min(255, r * mul);
+        paperG[i] = Math.min(255, g * mul);
+        paperB[i] = Math.min(255, b * mul);
+      }
+    }
+
+    // 2. Crisp full-resolution (1260x840) cotton-fiber overlay for tactile cold-press feel
+    const img = paperTexCtx.createImageData(DISP_W, DISP_H);
+    const data = img.data;
+    for (let y = 0; y < DISP_H; y++) {
+      for (let x = 0; x < DISP_W; x++) {
+        const idx = (y * DISP_W + x) * 4;
+        const n1 = hash2(x, y, 71);
+        const n2 = hash2(x >> 1, y >> 1, 29);
+        const n3 = hash2(x >> 2, y >> 2, 11);
+        const val = 240 + (n1 * 0.35 + n2 * 0.40 + n3 * 0.25) * 18 - 8;
+        const c = Math.max(222, Math.min(255, val | 0));
+        data[idx] = c;
+        data[idx + 1] = Math.max(220, c - 1);
+        data[idx + 2] = Math.max(216, c - 3);
+        data[idx + 3] = 255;
+      }
+    }
+    paperTexCtx.putImageData(img, 0, 0);
+
+    // Add ultra-delicate cotton paper fibers
+    paperTexCtx.save();
+    paperTexCtx.lineCap = 'round';
+    for (let f = 0; f < 420; f++) {
+      const fx = hash2(f, 3, 211) * DISP_W;
+      const fy = hash2(f, 7, 211) * DISP_H;
+      const ang = hash2(f, 11, 211) * Math.PI * 2;
+      const len = 4 + hash2(f, 17, 211) * 14;
+      const curve = (hash2(f, 23, 211) - 0.5) * 6;
+      const dark = hash2(f, 29, 211) > 0.5;
+      paperTexCtx.strokeStyle = dark ? 'rgba(130, 114, 92, 0.055)' : 'rgba(255, 255, 255, 0.14)';
+      paperTexCtx.lineWidth = 0.6 + hash2(f, 31, 211) * 0.6;
+      paperTexCtx.beginPath();
+      paperTexCtx.moveTo(fx, fy);
+      paperTexCtx.quadraticCurveTo(
+        fx + Math.cos(ang) * len * 0.5 - Math.sin(ang) * curve,
+        fy + Math.sin(ang) * len * 0.5 + Math.cos(ang) * curve,
+        fx + Math.cos(ang) * len,
+        fy + Math.sin(ang) * len
+      );
+      paperTexCtx.stroke();
+    }
+    paperTexCtx.restore();
+
+    needsFullRender = true;
+  }
+
+  /* =====================================================================
+   * 5. UNDO / REDO SNAPSHOTS (Compact Delta-Safe Full Snapshots)
+   * ===================================================================== */
+  const MAX_HISTORY = 14;
+  const undoStack = [];
+  const redoStack = [];
+
+  function captureSnapshot() {
+    // Store dry + wet in compact Float32Array clones (only ~6MB each? Wait: let's compress sparse?
+    // Even better: use Uint16Array quantized (max density 6.5 -> 0..65535), cuts memory 2x!)
+    const packArr = (src, maxV) => {
+      const out = new Uint16Array(CELLS);
+      const s = 65535 / maxV;
+      for (let i = 0; i < CELLS; i++) {
+        const v = src[i] * s;
+        out[i] = v <= 0 ? 0 : (v >= 65535 ? 65535 : v | 0);
+      }
+      return out;
+    };
+    let detailSnap = null;
+    if (detailHasInk && detailBounds.x1 > detailBounds.x0 && detailBounds.y1 > detailBounds.y0) {
+      const w = detailBounds.x1 - detailBounds.x0;
+      const h = detailBounds.y1 - detailBounds.y0;
+      detailSnap = {
+        x: detailBounds.x0,
+        y: detailBounds.y0,
+        bounds: { ...detailBounds },
+        img: detailCtx.getImageData(detailBounds.x0, detailBounds.y0, w, h),
+      };
+    }
+    return {
+      wet: packArr(wet, 2.0),
+      wetGran: packArr(wetGran, 1.0),
+      wetD: wetD.map((a) => packArr(a, 6.5)),
+      dryD: dryD.map((a) => packArr(a, 6.5)),
+      detail: detailSnap,
+    };
+  }
+
+  function restoreSnapshot(snap) {
+    const unpackArr = (src, dst, maxV) => {
+      const s = maxV / 65535;
+      for (let i = 0; i < CELLS; i++) dst[i] = src[i] * s;
+    };
+    unpackArr(snap.wet, wet, 2.0);
+    unpackArr(snap.wetGran, wetGran, 1.0);
+    for (let b = 0; b < LAYERS; b++) {
+      unpackArr(snap.wetD[b], wetD[b], 6.5);
+      unpackArr(snap.dryD[b], dryD[b], 6.5);
+    }
+    detailCtx.clearRect(0, 0, DISP_W, DISP_H);
+    if (snap.detail) {
+      detailCtx.putImageData(snap.detail.img, snap.detail.x, snap.detail.y);
+      detailHasInk = true;
+      detailBounds = { ...snap.detail.bounds };
+    } else {
+      resetDetailBounds();
+    }
+    dMinX = 1; dMinY = 1; dMaxX = SIM_W - 2; dMaxY = SIM_H - 2;
+    needsFullRender = true;
+    renderCanvas();
+    updateHistoryButtons();
+  }
+
+  function pushUndo() {
+    undoStack.push(captureSnapshot());
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.length = 0;
+    updateHistoryButtons();
+  }
+
+  function doUndo() {
+    if (!undoStack.length) return;
+    redoStack.push(captureSnapshot());
+    restoreSnapshot(undoStack.pop());
+    showToast('Undone');
+  }
+
+  function doRedo() {
+    if (!redoStack.length) return;
+    undoStack.push(captureSnapshot());
+    restoreSnapshot(redoStack.pop());
+    showToast('Redone');
+  }
+
+  function updateHistoryButtons() {
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+    document.getElementById('btnRedo').disabled = redoStack.length === 0;
+  }
+
+  /* =====================================================================
+   * 6. WATERCOLOR FLUID STEP (Bleed, Capillary Rim, Backruns, Granulation)
+   * ===================================================================== */
+  const state = {
+    tool: 'round',
+    brushSize: 36,
+    water: 0.72,
+    pigment: 0.58,
+    fade: 0.30,
+    drySpeed: 0.32,
+    activeColorName: PIGMENTS[7].name,
+    activeHex: PIGMENTS[7].hex,
+    activeDensity: copyDensity(PIGMENTS[7].density),
+    activeGran: PIGMENTS[7].gran,
+    paperId: 'ivory',
+    trayMode: 'mix',
+    savedMixes: [null, null, null, null],
+  };
+
+  function stepSimulation() {
+    if (dMaxX < dMinX || dMaxY < dMinY) {
+      totalWetMass = 0;
+      return false;
+    }
+
+    const x0 = Math.max(1, dMinX);
+    const y0 = Math.max(1, dMinY);
+    const x1 = Math.min(SIM_W - 2, dMaxX);
+    const y1 = Math.min(SIM_H - 2, dMaxY);
+
+    // Evaporation rate scaled by Dry Speed slider
+    const evapBase = 0.00055 + state.drySpeed * state.drySpeed * 0.0075;
+    // Diffusion speed for wet pigment and water
+    const waterDiff = 0.21;
+    const pigDiffBase = 0.145;
+
+    let newMinX = SIM_W, newMinY = SIM_H, newMaxX = -1, newMaxY = -1;
+    let wetSum = 0;
+    let activeChanged = false;
+
+    const w0 = wetD[0], w1 = wetD[1], w2 = wetD[2], w3 = wetD[3], w4 = wetD[4], w5 = wetD[5], w6 = wetD[WHITE];
+    const n0 = wetDNext[0], n1 = wetDNext[1], n2 = wetDNext[2], n3 = wetDNext[3], n4 = wetDNext[4], n5 = wetDNext[5], n6 = wetDNext[WHITE];
+    const r0 = dryD[0], r1 = dryD[1], r2 = dryD[2], r3 = dryD[3], r4 = dryD[4], r5 = dryD[5], r6 = dryD[WHITE];
+
+    // Copy active box + 1-cell halo to next buffers so no stale values ever linger at expanding borders
+    const hx0 = Math.max(0, x0 - 1), hy0 = Math.max(0, y0 - 1);
+    const hx1 = Math.min(SIM_W - 1, x1 + 1), hy1 = Math.min(SIM_H - 1, y1 + 1);
+    for (let y = hy0; y <= hy1; y++) {
+      const row = y * SIM_W;
+      for (let x = hx0; x <= hx1; x++) {
+        const i = row + x;
+        wetNext[i] = wet[i];
+        n0[i] = w0[i]; n1[i] = w1[i]; n2[i] = w2[i];
+        n3[i] = w3[i]; n4[i] = w4[i]; n5[i] = w5[i]; n6[i] = w6[i];
+      }
+    }
+
+    for (let y = y0; y <= y1; y++) {
+      const row = y * SIM_W;
+      for (let x = x0; x <= x1; x++) {
+        const i = row + x;
+        const wc = wet[i];
+        if (wc < 0.0025) continue;
+
+        activeChanged = true;
+        const hi = grain[i];
+        const pi = perm[i];
+
+        const il = i - 1;
+        const ir = i + 1;
+        const iu = i - SIM_W;
+        const id = i + SIM_W;
+
+        // Water flow driven by water gradient + tiny paper-valley gravity bias
+        const fl = (wc - wet[il]) * 0.85 + (hi - grain[il]) * 0.035;
+        const fr = (wc - wet[ir]) * 0.85 + (hi - grain[ir]) * 0.035;
+        const fu = (wc - wet[iu]) * 0.85 + (hi - grain[iu]) * 0.035;
+        const fd = (wc - wet[id]) * 0.85 + (hi - grain[id]) * 0.035;
+
+        // Compute outward flows (only flow into wetter or sufficiently wet neighbors,
+        // with natural bleed capillary pressure into dry neighbors!)
+        let outL = 0, outR = 0, outU = 0, outD = 0;
+        const bleedThresh = 0.065; // surface tension stops paper flooding endlessly
+        if (fl > 0 && (wet[il] > 0.002 || wc > bleedThresh)) outL = fl * Math.min(pi, perm[il]) * waterDiff * wetBleed[i] * (holds(il) ? 0 : 1);
+        if (fr > 0 && (wet[ir] > 0.002 || wc > bleedThresh)) outR = fr * Math.min(pi, perm[ir]) * waterDiff * wetBleed[i] * (holds(ir) ? 0 : 1);
+        if (fu > 0 && (wet[iu] > 0.002 || wc > bleedThresh)) outU = fu * Math.min(pi, perm[iu]) * waterDiff * wetBleed[i] * (holds(iu) ? 0 : 1);
+        if (fd > 0 && (wet[id] > 0.002 || wc > bleedThresh)) outD = fd * Math.min(pi, perm[id]) * waterDiff * wetBleed[i] * (holds(id) ? 0 : 1);
+
+        let totalOut = outL + outR + outU + outD;
+        // Clamp stability
+        const maxOut = wc * 0.42;
+        if (totalOut > maxOut) {
+          const s = maxOut / totalOut;
+          outL *= s; outR *= s; outU *= s; outD *= s;
+          totalOut = maxOut;
+        }
+
+        // Receiving cells inherit the spread setting of the water that reaches them
+        const bl = wetBleed[i];
+        if (outL > 0) setBleed(il, bl);
+        if (outR > 0) setBleed(ir, bl);
+        if (outU > 0) setBleed(iu, bl);
+        if (outD > 0) setBleed(id, bl);
+
+        // Update water field
+        wetNext[i] -= totalOut;
+        wetNext[il] += outL;
+        wetNext[ir] += outR;
+        wetNext[iu] += outU;
+        wetNext[id] += outD;
+
+        // Detect wet-dry boundary for authentic "coffee-ring" bloom edge!
+        const minN = Math.min(wet[il], wet[ir], wet[iu], wet[id]);
+        const isEdge = minN < 0.08;
+        const rimBoost = isEdge ? 1.55 : 1.0;
+
+        // Advect suspended pigment with outward water flow (creates organic blooms & backruns!)
+        const fracBase = (totalOut / (wc + 1e-5)) * (isEdge ? 1.12 : 0.94);
+        const fL = outL / (wc + 1e-5);
+        const fR = outR / (wc + 1e-5);
+        const fU = outU / (wc + 1e-5);
+        const fD = outD / (wc + 1e-5);
+        const fTot = Math.min(0.45, fracBase);
+
+        const c0 = w0[i], c1 = w1[i], c2 = w2[i], c3 = w3[i], c4 = w4[i], c5 = w5[i], c6 = w6[i];
+        const hasPig = (c0 + c1 + c2 + c3 + c4 + c5 + c6) > 0.0008;
+        if (hasPig && totalOut > 0.0002) {
+          const scale = totalOut > 0 ? Math.min(1, fTot / (totalOut / (wc + 1e-5) + 1e-5)) : 0;
+          const aL = fL * scale, aR = fR * scale, aU = fU * scale, aD = fD * scale;
+          const aT = aL + aR + aU + aD;
+          const g = wetGran[i];
+          if (aL > 0) {
+            n0[il] += c0 * aL; n1[il] += c1 * aL; n2[il] += c2 * aL;
+            n3[il] += c3 * aL; n4[il] += c4 * aL; n5[il] += c5 * aL; n6[il] += c6 * aL;
+            wetGran[il] = Math.max(wetGran[il], g * 0.92);
+          }
+          if (aR > 0) {
+            n0[ir] += c0 * aR; n1[ir] += c1 * aR; n2[ir] += c2 * aR;
+            n3[ir] += c3 * aR; n4[ir] += c4 * aR; n5[ir] += c5 * aR; n6[ir] += c6 * aR;
+            wetGran[ir] = Math.max(wetGran[ir], g * 0.92);
+          }
+          if (aU > 0) {
+            n0[iu] += c0 * aU; n1[iu] += c1 * aU; n2[iu] += c2 * aU;
+            n3[iu] += c3 * aU; n4[iu] += c4 * aU; n5[iu] += c5 * aU; n6[iu] += c6 * aU;
+            wetGran[iu] = Math.max(wetGran[iu], g * 0.92);
+          }
+          if (aD > 0) {
+            n0[id] += c0 * aD; n1[id] += c1 * aD; n2[id] += c2 * aD;
+            n3[id] += c3 * aD; n4[id] += c4 * aD; n5[id] += c5 * aD; n6[id] += c6 * aD;
+            wetGran[id] = Math.max(wetGran[id], g * 0.92);
+          }
+          n0[i] -= c0 * aT; n1[i] -= c1 * aT; n2[i] -= c2 * aT;
+          n3[i] -= c3 * aT; n4[i] -= c4 * aT; n5[i] -= c5 * aT; n6[i] -= c6 * aT;
+        }
+
+        // Wet-on-wet pigment diffusion (blends neighboring colors smoothly!)
+        if (hasPig) {
+          const dRate = pigDiffBase * Math.min(1.0, wc * 2.2) * wetBleed[i];
+          if (wet[ir] > 0.04) {
+            const k = holds(ir) ? 0 : dRate * 0.25 * Math.min(1, wet[ir] * 2);
+            const d0 = (c0 - w0[ir]) * k, d1 = (c1 - w1[ir]) * k, d2 = (c2 - w2[ir]) * k;
+            const d3 = (c3 - w3[ir]) * k, d4 = (c4 - w4[ir]) * k, d5 = (c5 - w5[ir]) * k;
+            n0[i] -= d0; n0[ir] += d0; n1[i] -= d1; n1[ir] += d1; n2[i] -= d2; n2[ir] += d2;
+            n3[i] -= d3; n3[ir] += d3; n4[i] -= d4; n4[ir] += d4; n5[i] -= d5; n5[ir] += d5;
+            const d6 = (c6 - w6[ir]) * k; n6[i] -= d6; n6[ir] += d6;
+          }
+          if (wet[id] > 0.04) {
+            const k = holds(id) ? 0 : dRate * 0.25 * Math.min(1, wet[id] * 2);
+            const d0 = (c0 - w0[id]) * k, d1 = (c1 - w1[id]) * k, d2 = (c2 - w2[id]) * k;
+            const d3 = (c3 - w3[id]) * k, d4 = (c4 - w4[id]) * k, d5 = (c5 - w5[id]) * k;
+            n0[i] -= d0; n0[id] += d0; n1[i] -= d1; n1[id] += d1; n2[i] -= d2; n2[id] += d2;
+            n3[i] -= d3; n3[id] += d3; n4[i] -= d4; n4[id] += d4; n5[i] -= d5; n5[id] += d5;
+            const d6 = (c6 - w6[id]) * k; n6[i] -= d6; n6[id] += d6;
+          }
+        }
+
+        // Track active bounding box including flowed neighbors
+        if (x - 1 < newMinX) newMinX = Math.max(1, x - 1);
+        if (y - 1 < newMinY) newMinY = Math.max(1, y - 1);
+        if (x + 1 > newMaxX) newMaxX = Math.min(SIM_W - 2, x + 1);
+        if (y + 1 > newMaxY) newMaxY = Math.min(SIM_H - 2, y + 1);
+
+        // Evaporation + pigment fixing into dry paper layer (with valley granulation!)
+        const evap = evapBase * rimBoost;
+        wetNext[i] = Math.max(0, wetNext[i] - evap);
+      }
+    }
+
+    // Second tight pass: commit drying pigment + clamp tiny negatives + update dry/wet swap
+    const settleBase = 0.012 + state.drySpeed * 0.042;
+    for (let y = Math.max(1, newMinY); y <= Math.min(SIM_H - 2, newMaxY); y++) {
+      const row = y * SIM_W;
+      for (let x = Math.max(1, newMinX); x <= Math.min(SIM_W - 2, newMaxX); x++) {
+        const i = row + x;
+        const nw = wetNext[i];
+        wet[i] = nw;
+        const hi = grain[i];
+        const granStrength = wetGran[i];
+        // Granulating pigment settles faster in paper valleys (low grain height)
+        const valleyBias = 1.0 + (0.5 - hi) * 0.85 * granStrength;
+        const minN = Math.min(wetNext[i - 1], wetNext[i + 1], wetNext[i - SIM_W], wetNext[i + SIM_W]);
+        // Edge ring darkening as water dries from the outside in!
+        const edgeDeposit = minN < 0.05 ? 1.48 : 1.0;
+
+        if (nw < 0.004) {
+          // Completely dry: deposit all remaining suspended pigment cleanly
+          r0[i] += Math.max(0, n0[i]); r1[i] += Math.max(0, n1[i]); r2[i] += Math.max(0, n2[i]);
+          r3[i] += Math.max(0, n3[i]); r4[i] += Math.max(0, n4[i]); r5[i] += Math.max(0, n5[i]); r6[i] += Math.max(0, n6[i]);
+          w0[i] = 0; w1[i] = 0; w2[i] = 0; w3[i] = 0; w4[i] = 0; w5[i] = 0; w6[i] = 0;
+          wet[i] = 0;
+          wetGran[i] = 0;
+        } else {
+          // Partial settling into paper tooth
+          const settle = Math.min(0.45, settleBase * valleyBias * edgeDeposit * (1.0 / (0.35 + nw)));
+          const keep = 1.0 - settle;
+          let p0 = Math.max(0, n0[i]), p1 = Math.max(0, n1[i]), p2 = Math.max(0, n2[i]);
+          let p3 = Math.max(0, n3[i]), p4 = Math.max(0, n4[i]), p5 = Math.max(0, n5[i]);
+          r0[i] += p0 * settle; w0[i] = p0 * keep;
+          r1[i] += p1 * settle; w1[i] = p1 * keep;
+          r2[i] += p2 * settle; w2[i] = p2 * keep;
+          r3[i] += p3 * settle; w3[i] = p3 * keep;
+          r4[i] += p4 * settle; w4[i] = p4 * keep;
+          r5[i] += p5 * settle; w5[i] = p5 * keep;
+          const p6 = Math.max(0, n6[i]);
+          r6[i] += p6 * settle; w6[i] = p6 * keep;
+          wetSum += nw;
+        }
+      }
+    }
+
+    totalWetMass = wetSum;
+    dMinX = newMinX;
+    dMinY = newMinY;
+    dMaxX = newMaxX;
+    dMaxY = newMaxY;
+    return activeChanged;
+  }
+
+  function dryAllNow() {
+    for (let i = 0; i < CELLS; i++) {
+      if (wet[i] > 0 || wetD[0][i] + wetD[1][i] + wetD[2][i] + wetD[3][i] + wetD[4][i] + wetD[5][i] + wetD[WHITE][i] > 0) {
+        const hi = grain[i];
+        const g = wetGran[i];
+        // Subtle granulation accent when heat-drying
+        const tooth = 0.88 + (1.0 - hi) * 0.24 * (0.35 + g * 0.65);
+        for (let b = 0; b < LAYERS; b++) {
+          dryD[b][i] += wetD[b][i] * tooth;
+          wetD[b][i] = 0;
+        }
+        wet[i] = 0;
+        wetGran[i] = 0;
+      }
+    }
+    totalWetMass = 0;
+    dMinX = SIM_W; dMinY = SIM_H; dMaxX = -1; dMaxY = -1;
+    needsFullRender = true;
+    renderCanvas();
+    updateWetIndicator();
+  }
+
+  function mistPaper() {
+    pushUndo();
+    for (let y = 2; y < SIM_H - 2; y++) {
+      for (let x = 2; x < SIM_W - 2; x++) {
+        const i = y * SIM_W + x;
+        const n = 0.22 + perm[i] * 0.22;
+        wetBleed[i] = 1; // misted paper always lets paint move
+        wet[i] = Math.min(1.1, wet[i] + n);
+        // Slightly re-wet a tiny fraction of top dry glaze so mist softens edges!
+        if (dryD[0][i] + dryD[1][i] + dryD[2][i] + dryD[3][i] + dryD[4][i] + dryD[5][i] + dryD[WHITE][i] > 0.01) {
+          for (let b = 0; b < LAYERS; b++) {
+            const lift = dryD[b][i] * 0.08;
+            dryD[b][i] -= lift;
+            wetD[b][i] += lift;
+          }
+        }
+      }
+    }
+    markDirty(1, 1, SIM_W - 2, SIM_H - 2);
+    needsFullRender = true;
+    showToast('Paper misted — washes will bloom freely');
+  }
+
+  /* =====================================================================
+   * 7. RENDERING (Beer-Lambert Spectral Composite + Pale Gradient Paper)
+   * ===================================================================== */
+  function renderCanvas() {
+    let x0, y0, x1, y1;
+    if (needsFullRender) {
+      x0 = 0; y0 = 0; x1 = SIM_W - 1; y1 = SIM_H - 1;
+      needsFullRender = false;
+    } else if (dMaxX >= dMinX && dMaxY >= dMinY) {
+      x0 = Math.max(0, dMinX - 2);
+      y0 = Math.max(0, dMinY - 2);
+      x1 = Math.min(SIM_W - 1, dMaxX + 2);
+      y1 = Math.min(SIM_H - 1, dMaxY + 2);
+    } else {
+      return;
+    }
+
+    const r0 = dryD[0], r1 = dryD[1], r2 = dryD[2], r3 = dryD[3], r4 = dryD[4], r5 = dryD[5];
+    const w0 = wetD[0], w1 = wetD[1], w2 = wetD[2], w3 = wetD[3], w4 = wetD[4], w5 = wetD[5];
+
+    for (let y = y0; y <= y1; y++) {
+      const row = y * SIM_W;
+      for (let x = x0; x <= x1; x++) {
+        const i = row + x;
+        const pIdx = i * 4;
+        const d0 = r0[i] + w0[i];
+        const d1 = r1[i] + w1[i];
+        const d2 = r2[i] + w2[i];
+        const d3 = r3[i] + w3[i];
+        const d4 = r4[i] + w4[i];
+        const d5 = r5[i] + w5[i];
+        const dw = dryD[WHITE][i] + wetD[WHITE][i];
+        const pr = paperR[i], pg = paperG[i], pb = paperB[i];
+        const wc = wet[i];
+
+        if (d0 + d1 + d2 + d3 + d4 + d5 + dw < 0.0005) {
+          // Pure pale gradient paper (with whisper of cool sheen if pre-wetted)
+          const sheen = wc > 0.04 ? (1.0 - Math.min(0.032, wc * 0.03)) : 1.0;
+          simPixels[pIdx]     = pr * sheen;
+          simPixels[pIdx + 1] = pg * sheen;
+          simPixels[pIdx + 2] = Math.min(255, pb * (sheen + (wc > 0.04 ? 0.008 : 0)));
+          simPixels[pIdx + 3] = 255;
+        } else {
+          // Beer-Lambert 6-band transmittance modulated softly by paper tooth
+          const toothMod = 0.92 + (1.0 - grain[i]) * 0.16;
+          const t0 = fastExpNeg(d0 * toothMod);
+          const t1 = fastExpNeg(d1 * toothMod);
+          const t2 = fastExpNeg(d2 * toothMod);
+          const t3 = fastExpNeg(d3 * toothMod);
+          const t4 = fastExpNeg(d4 * toothMod);
+          const t5 = fastExpNeg(d5 * toothMod);
+
+          let lr = t0*M0[0] + t1*M0[1] + t2*M0[2] + t3*M0[3] + t4*M0[4] + t5*M0[5];
+          let lg = t0*M1[0] + t1*M1[1] + t2*M1[2] + t3*M1[3] + t4*M1[4] + t5*M1[5];
+          let lb = t0*M2[0] + t1*M2[1] + t2*M2[2] + t3*M2[3] + t4*M2[4] + t5*M2[5];
+
+          // Subtle glossy deepening when still wet
+          const wetShade = wc > 0.03 ? (1.0 - Math.min(0.06, wc * 0.055)) : 1.0;
+          const cover = whiteCover(dw * toothMod);
+          simPixels[pIdx]     = (linToSRGB255(lr) * (pr + (255 - pr) * cover) * wetShade) / 255;
+          simPixels[pIdx + 1] = (linToSRGB255(lg) * (pg + (255 - pg) * cover) * wetShade) / 255;
+          simPixels[pIdx + 2] = (linToSRGB255(lb) * (pb + (255 - pb) * cover) * wetShade) / 255;
+          simPixels[pIdx + 3] = 255;
+        }
+      }
+    }
+
+    sCtx.putImageData(simImg, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+
+    // Upsample smoothly to display canvas, composite crisp detail layer & multiply cotton fibers
+    const sx = Math.max(0, x0 - 1), sy = Math.max(0, y0 - 1);
+    const sw = Math.min(SIM_W - sx, x1 - x0 + 3);
+    const sh = Math.min(SIM_H - sy, y1 - y0 + 3);
+    renderDispRect(sx * DISP_SCALE, sy * DISP_SCALE, sw * DISP_SCALE, sh * DISP_SCALE);
+  }
+
+  /* =====================================================================
+   * 8. BRUSH STAMPS (Round, Flat Wash, Detail, Water, Blot, Splatter)
+   * ===================================================================== */
+  let isPainting = false;
+  let lastPt = null;
+  let strokeDist = 0;
+  let strokeAngle = 0;
+  let altPicking = false;
+
+  function canvasToSim(clientX, clientY) {
+    const rect = paintCanvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * SIM_W,
+      y: ((clientY - rect.top) / rect.height) * SIM_H,
+    };
+  }
+
+  function sampleWetness(sx, sy) {
+    const x = Math.max(0, Math.min(SIM_W - 1.001, sx));
+    const y = Math.max(0, Math.min(SIM_H - 1.001, sy));
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = x - x0, fy = y - y0;
+    const i00 = y0 * SIM_W + x0;
+    const w00 = wet[i00];
+    const w10 = wet[i00 + 1];
+    const w01 = wet[i00 + SIM_W];
+    const w11 = wet[i00 + SIM_W + 1];
+    return (w00 * (1 - fx) + w10 * fx) * (1 - fy) + (w01 * (1 - fx) + w11 * fx) * fy;
+  }
+
+  function depositDetailBleed(cx, cy, lineWidthPx, wetness, pigStrength) {
+    // Deposit a controlled, subtle pigment halo into the wet fluid grid so the line bleeds just a little
+    const r = Math.max(0.85, (lineWidthPx / DISP_SCALE) * (0.55 + wetness * 0.45));
+    const x0 = Math.max(1, Math.floor(cx - r - 1));
+    const y0 = Math.max(1, Math.floor(cy - r - 1));
+    const x1 = Math.min(SIM_W - 2, Math.ceil(cx + r + 1));
+    const y1 = Math.min(SIM_H - 2, Math.ceil(cy + r + 1));
+    const den = state.activeDensity;
+    const gran = state.activeGran;
+    const pScale = pigStrength * (0.045 + wetness * 0.095);
+    const wBoost = 0.025 + wetness * 0.065;
+
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - cy;
+      const row = y * SIM_W;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        const nd = Math.hypot(dx, dy) / r;
+        if (nd >= 1.0) continue;
+        const f = (1.0 - nd * nd);
+        const i = row + x;
+        // Whisper of moisture helps the pigment feather slightly outward without flooding
+        setBleed(i, bleedFor(state.water));
+        wet[i] = Math.min(1.4, wet[i] + wBoost * f);
+        const pAdd = pScale * f;
+        wetD[0][i] += den[0] * pAdd;
+        wetD[1][i] += den[1] * pAdd;
+        wetD[2][i] += den[2] * pAdd;
+        wetD[3][i] += den[3] * pAdd;
+        wetD[4][i] += den[4] * pAdd;
+        wetD[5][i] += den[5] * pAdd;
+        if (den[WHITE] > 0) {
+          const keep = 1 - Math.min(0.9, den[WHITE] * pAdd * 7);
+          for (let b = 0; b < BANDS; b++) { wetD[b][i] *= keep; dryD[b][i] *= keep; }
+          wetD[WHITE][i] += den[WHITE] * pAdd;
+        }
+        wetGran[i] = Math.max(wetGran[i], gran * 0.7);
+      }
+    }
+    markDirty(x0, y0, x1, y1);
+  }
+
+  /* Tapered stroke (optional, off by default). from/w are width multipliers; both stay 1 when off. */
+  const taper = { on: false, from: 1, w: 1, now: 1, speed: 0, time: 0, x: 0, y: 0, dist: 0, pen: false };
+  const taperTools = ['round', 'flat', 'detail'];
+  const taperActive = () => taper.on && taperTools.includes(state.tool);
+
+  function taperBegin(e) {
+    taper.pen = e.pointerType === 'pen';
+    taper.speed = 0; taper.dist = 0;
+    taper.time = e.timeStamp; taper.x = e.clientX; taper.y = e.clientY;
+    taper.from = taper.w = taper.now = taperActive() ? 0.12 : 1;
+  }
+
+  function taperMove(e) {
+    taper.from = taper.w;
+    if (!taperActive()) { taper.from = taper.w = 1; return; }
+    const d = Math.hypot(e.clientX - taper.x, e.clientY - taper.y);
+    const speed = d / Math.max(8, e.timeStamp - taper.time);
+    taper.speed += (speed - taper.speed) * 0.35;
+    taper.time = e.timeStamp; taper.x = e.clientX; taper.y = e.clientY;
+    taper.dist += d;
+    const t = Math.min(1, taper.dist / Math.max(40, state.brushSize * 2));
+    const start = 0.12 + 0.88 * t * t * (3 - 2 * t);
+    const body = taper.pen ? 0.3 + e.pressure * 1.0 : 1.1 - Math.min(1, taper.speed / 2) * 0.5;
+    taper.w += (start * body - taper.w) * 0.45;
+  }
+
+  /* On release, a quick flick carries on a short way and thins to a point */
+  function taperEnd(e) {
+    if (!isPainting || !lastPt || !taperActive()) return;
+    if (e.timeStamp - taper.time > 90 || taper.speed < 0.08) return;
+    const len = Math.min(1.5, Math.max(0.6, taper.speed)) * state.brushSize * 2.8 / DISP_SCALE;
+    const ux = Math.cos(strokeAngle), uy = Math.sin(strokeAngle);
+    const startW = taper.w, n = 24;
+    for (let k = 1; k <= n; k++) {
+      const next = { x: lastPt.x + ux * len / n, y: lastPt.y + uy * len / n };
+      taper.from = taper.w;
+      taper.w = Math.max(0.08, startW * (1 - k / n));
+      strokeLine(lastPt, next, 0.7);
+      lastPt = next;
+    }
+  }
+
+  function detailTipWidth(pressure) {
+    return Math.max(1.6, state.brushSize * 0.24 * (0.55 + pressure * 0.65));
+  }
+
+  /* White fine line: the ink layer multiplies (white would vanish), so write it into the paint layers */
+  function drawWhiteDetail(a, b, pressure) {
+    const r = Math.max(1, Math.max(0.8, detailTipWidth(pressure) * taper.now) / DISP_SCALE);
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5));
+    for (let k = 0; k <= steps; k++) {
+      const cx = a.x + (b.x - a.x) * k / steps, cy = a.y + (b.y - a.y) * k / steps;
+      const target = sampleWetness(cx, cy) >= 0.045 ? wetD : dryD;
+      const x0 = Math.max(1, Math.floor(cx - r - 1)), x1 = Math.min(SIM_W - 2, Math.ceil(cx + r + 1));
+      const y0 = Math.max(1, Math.floor(cy - r - 1)), y1 = Math.min(SIM_H - 2, Math.ceil(cy + r + 1));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const f = Math.min(1, r + 0.5 - Math.hypot(x - cx, y - cy));
+          if (f <= 0) continue;
+          const i = y * SIM_W + x;
+          const old = dryD[WHITE][i] + wetD[WHITE][i];
+          const add = Math.max(0, 0.45 * f - old);
+          for (let n = 0; n < BANDS; n++) { wetD[n][i] *= 1 - add; dryD[n][i] *= 1 - add; }
+          target[WHITE][i] += add;
+        }
+      }
+      markDirty(x0, y0, x1, y1);
+    }
+    renderCanvas();
+  }
+
+  function drawDetailSegment(a, b, pressure, dist) {
+    if (state.activeDensity[WHITE]) { drawWhiteDetail(a, b, pressure); return; }
+    const wLocal = sampleWetness((a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+    const isWet = wLocal >= 0.045;
+    const wetness = isWet ? Math.min(1, (wLocal - 0.045) / 0.50) : 0;
+
+    // Gentle fade along long detail strokes so lines remain crisp and expressive
+    const fadeFactor = Math.exp(-dist * state.fade * 0.0028);
+    const baseAlpha = Math.min(0.96, (0.48 + state.pigment * 0.50) * (0.35 + 0.65 * fadeFactor));
+    const lineW = Math.max(0.8, detailTipWidth(pressure) * taper.now);
+
+    const ax = a.x * DISP_SCALE, ay = a.y * DISP_SCALE;
+    const bx = b.x * DISP_SCALE, by = b.y * DISP_SCALE;
+    const samePt = Math.hypot(bx - ax, by - ay) < 0.25;
+
+    // On dry paper: crisp razor-sharp line. On wet paper: softer core + subtle feathered bleed!
+    detailCtx.save();
+    detailCtx.lineCap = 'round';
+    detailCtx.lineJoin = 'round';
+    detailCtx.strokeStyle = state.activeHex;
+    detailCtx.fillStyle = state.activeHex;
+    detailCtx.globalAlpha = baseAlpha * (isWet ? (1.0 - wetness * 0.55) : 1.0);
+    if (samePt) {
+      detailCtx.beginPath();
+      detailCtx.arc(ax, ay, lineW * 0.5, 0, Math.PI * 2);
+      detailCtx.fill();
+    } else {
+      detailCtx.lineWidth = lineW * (isWet ? (1.0 - wetness * 0.12) : 1.0);
+      detailCtx.beginPath();
+      detailCtx.moveTo(ax, ay);
+      detailCtx.lineTo(bx, by);
+      detailCtx.stroke();
+    }
+    detailCtx.restore();
+
+    const pad = Math.ceil(lineW * 0.75 + 2);
+    const minX = Math.min(ax, bx) - pad;
+    const minY = Math.min(ay, by) - pad;
+    const maxX = Math.max(ax, bx) + pad;
+    const maxY = Math.max(ay, by) + pad;
+    expandDetailBounds(minX, minY, maxX, maxY);
+
+    // Trigger subtle watercolor bleed only where the paper is wet!
+    if (isWet) {
+      const segDist = Math.hypot(b.x - a.x, b.y - a.y);
+      const steps = Math.max(1, Math.ceil(segDist / 0.85));
+      for (let k = 0; k <= steps; k++) {
+        const t = steps === 1 ? 0.5 : k / steps;
+        const sx = a.x + (b.x - a.x) * t;
+        const sy = a.y + (b.y - a.y) * t;
+        const lw = sampleWetness(sx, sy);
+        if (lw >= 0.045) {
+          const wf = Math.min(1, (lw - 0.045) / 0.50);
+          depositDetailBleed(sx, sy, lineW, wf, state.pigment * (0.45 + 0.55 * fadeFactor));
+        }
+      }
+    }
+
+    renderDispRect(minX, minY, maxX - minX, maxY - minY);
+  }
+
+  /* Dried edges: each Round/Flat stroke is one even wash with a ragged, crisp outline and a darker rim */
+  const crisp = { on: true, mask: null, cells: [], start: null, dir: null, amount: 0, half: 0 };
+  const crispActive = () => (crisp.on || state.water === 0) && (state.tool === 'round' || state.tool === 'flat');
+
+  function noise2(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v;
+  }
+
+  function addWash(i, amt) {
+    const den = state.activeDensity;
+    if (den[WHITE] > 0) {
+      const keep = 1 - Math.min(0.9, amt * 4);
+      for (let b = 0; b < BANDS; b++) { wetD[b][i] *= keep; dryD[b][i] *= keep; }
+    }
+    for (let b = 0; b < LAYERS; b++) wetD[b][i] += den[b] * amt;
+  }
+
+  /* An ellipse-like footprint: half-length "rl" along the angle, half-width "rw" across it */
+  function washStamp(cx, cy, rl, rw, angle, amount) {
+    const ux = Math.cos(angle), uy = Math.sin(angle), R = Math.max(rl, rw) * 1.3 + 2;
+    const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(SIM_W - 2, Math.ceil(cx + R));
+    const y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(SIM_H - 2, Math.ceil(cy + R));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx, dy = y - cy;
+        const d = Math.hypot((dx * ux + dy * uy) / rl, (dy * ux - dx * uy) / rw);
+        const ragged = crisp.on ? 1 + (noise2(x * 0.16, y * 0.16) - 0.5) * 0.3 + (noise2(x * 0.55, y * 0.55) - 0.5) * 0.16 : 1;
+        const cov = Math.min(1, (ragged - d) * Math.min(rl, rw) + 0.5);
+        if (cov <= 0) continue;
+        const i = y * SIM_W + x, old = crisp.mask[i];
+        if (cov <= old) continue;
+        if (old === 0) crisp.cells.push(i);
+        crisp.mask[i] = cov;
+        const mottle = crisp.on ? 0.72 + noise2(x * 0.07 + 9, y * 0.07 + 4) * 0.4 + noise2(x * 0.3, y * 0.3 + 7) * 0.16 : 1;
+        addWash(i, (cov - old) * amount * mottle);
+        wet[i] = Math.max(wet[i], 0.5 * cov);
+        wetBleed[i] = 0; // no spreading, so the outline stays sharp
+        wetGran[i] = Math.max(wetGran[i], state.activeGran);
+      }
+    }
+    markDirty(x0, y0, x1, y1);
+  }
+
+  function washBegin(e) {
+    if (!crisp.mask || crisp.mask.length !== CELLS) crisp.mask = new Float32Array(CELLS);
+    else crisp.mask.fill(0);
+    crisp.cells = []; crisp.start = null; crisp.dir = null;
+  }
+
+  /* Flat brush only: streaks of uneven length, like separating bristles */
+  function bristleTails(p, angle, half, amount) {
+    const ux = Math.cos(angle), uy = Math.sin(angle);
+    for (let k = -3; k <= 3; k++) {
+      const off = k * half / 3.6, len = half * (0.3 + Math.random() * 1.7);
+      const w = half * (0.1 + Math.random() * 0.09);
+      washStamp(p.x - uy * off + ux * len / 2, p.y + ux * off + uy * len / 2, len / 2 + 1, w, angle, amount);
+    }
+  }
+
+  function washEnd() {
+    if (!isPainting || !crisp.on || !crispActive() || !crisp.cells.length) return;
+    if (state.tool === 'flat' && crisp.start && crisp.dir !== null && lastPt) {
+      bristleTails(crisp.start, crisp.dir + Math.PI, crisp.half, crisp.amount);
+      bristleTails(lastPt, strokeAngle, crisp.half, crisp.amount);
+    }
+    // Drying pushes pigment to the edge: darken a thin rim
+    const m = crisp.mask, W = SIM_W;
+    for (const i of crisp.cells) {
+      const c = m[i];
+      if (c < 0.4) continue;
+      const near = Math.min(m[i - 1], m[i + 1], m[i - W], m[i + W]);
+      const far = Math.min(m[i - 2] || 0, m[i + 2] || 0, m[i - 2 * W] || 0, m[i + 2 * W] || 0);
+      const rim = near < 0.4 ? 0.85 : far < 0.4 ? 0.3 : 0;
+      if (rim) { addWash(i, crisp.amount * rim * c); markDirty(i % W, Math.floor(i / W), i % W, Math.floor(i / W)); }
+    }
+  }
+
+  function applyStamp(cx, cy, pressure, angle, dist) {
+    const tool = state.tool;
+    const baseR = (state.brushSize * (0.55 + pressure * 0.65) * taper.now) / (2 * DISP_SCALE * 0.85);
+    const r = tool === 'flat' ? Math.max(3.0, baseR * 1.18)
+            : Math.max(1.8, baseR);
+
+    if (tool === 'detail') {
+      drawDetailSegment({ x: cx, y: cy }, { x: cx, y: cy }, pressure, dist);
+      return;
+    }
+
+    // Natural stroke gradient fade (loaded brush gradually fades into luminous wash)
+    const fadeFactor = Math.exp(-dist * state.fade * 0.0085);
+    const waterAmt = state.water;
+    const pigAmt = state.pigment * (0.20 + 0.80 * fadeFactor) * (0.72 + pressure * 0.45);
+
+    if (crispActive()) {
+      crisp.amount = pigAmt * 0.42;
+      crisp.half = tool === 'flat' ? r * 1.1 : r;
+      if (!crisp.start) crisp.start = { x: cx, y: cy };
+      else if (crisp.dir === null && Math.hypot(cx - crisp.start.x, cy - crisp.start.y) > r * 0.5) crisp.dir = Math.atan2(cy - crisp.start.y, cx - crisp.start.x);
+      if (tool === 'flat') washStamp(cx, cy, r * 0.45, r * 1.1, angle, crisp.amount);
+      else washStamp(cx, cy, r, r, angle, crisp.amount);
+      return;
+    }
+
+    if (tool === 'splatter') {
+      const drops = 5 + Math.floor(Math.random() * 6);
+      for (let k = 0; k < drops; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        const distR = Math.pow(Math.random(), 0.7) * r * 2.2;
+        const dx = cx + Math.cos(ang) * distR;
+        const dy = cy + Math.sin(ang) * distR;
+        const dr = 1.0 + Math.pow(Math.random(), 1.8) * Math.max(2.2, r * 0.42);
+        depositCircle(dx, dy, dr, pigAmt * (0.55 + Math.random() * 0.75), waterAmt * 1.05, false, false);
+      }
+      return;
+    }
+
+    if (tool === 'flat') {
+      // Wide angled flat wash brush with subtle organic bristle striations
+      const cos = Math.cos(angle + Math.PI * 0.42);
+      const sin = Math.sin(angle + Math.PI * 0.42);
+      const rx = r * 1.35;
+      const ry = Math.max(2.0, r * 0.42);
+      const bound = Math.ceil(Math.max(rx, ry) + 2);
+      const x0 = Math.max(1, Math.floor(cx - bound));
+      const y0 = Math.max(1, Math.floor(cy - bound));
+      const x1 = Math.min(SIM_W - 2, Math.ceil(cx + bound));
+      const y1 = Math.min(SIM_H - 2, Math.ceil(cy + bound));
+      const den = state.activeDensity;
+      const gran = state.activeGran;
+
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const lx = x - cx, ly = y - cy;
+          const u = lx * cos + ly * sin;
+          const v = -lx * sin + ly * cos;
+          const d2 = (u / rx) ** 2 + (v / ry) ** 2;
+          if (d2 >= 1.0) continue;
+          const falloff = Math.pow(1.0 - d2, 0.75);
+          const bristle = 0.72 + 0.28 * Math.sin(u * 2.1 + grain[y * SIM_W + x] * 3.0);
+          const i = y * SIM_W + x;
+          // Dry-brush paper skip when water is very low
+          const skip = 1; // smooth coverage at low water (no speckled dry-brush gaps)
+          const m = falloff * bristle * skip;
+          const wAdd = (0.08 + waterAmt * 0.34) * m;
+          setBleed(i, bleedFor(state.water));
+          wet[i] = Math.min(1.45, wet[i] + wAdd);
+          const pAdd = pigAmt * 0.085 * m;
+          wetD[0][i] += den[0] * pAdd;
+          wetD[1][i] += den[1] * pAdd;
+          wetD[2][i] += den[2] * pAdd;
+          wetD[3][i] += den[3] * pAdd;
+          wetD[4][i] += den[4] * pAdd;
+          wetD[5][i] += den[5] * pAdd;
+          if (den[WHITE] > 0) {
+            const keep = 1 - Math.min(0.9, den[WHITE] * pAdd * 7);
+            for (let b = 0; b < BANDS; b++) { wetD[b][i] *= keep; dryD[b][i] *= keep; }
+            wetD[WHITE][i] += den[WHITE] * pAdd;
+          }
+          wetGran[i] = Math.max(wetGran[i], gran);
+        }
+      }
+      markDirty(x0, y0, x1, y1);
+      return;
+    }
+
+    if (tool === 'water') {
+      depositCircle(cx, cy, r * 1.12, 0, Math.max(0.25, waterAmt * 1.1), true, false);
+      return;
+    }
+
+    if (tool === 'blot') {
+      depositCircle(cx, cy, r * 1.08, 0, 0, false, true);
+      return;
+    }
+
+    // Round brush
+    depositCircle(cx, cy, r, pigAmt, waterAmt, false, false);
+  }
+
+  function depositCircle(cx, cy, r, pigAmt, waterAmt, isWaterOnly, isBlot) {
+    const x0 = Math.max(1, Math.floor(cx - r - 1.5));
+    const y0 = Math.max(1, Math.floor(cy - r - 1.5));
+    const x1 = Math.min(SIM_W - 2, Math.ceil(cx + r + 1.5));
+    const y1 = Math.min(SIM_H - 2, Math.ceil(cy + r + 1.5));
+    const invR = 1 / Math.max(0.5, r);
+    const den = state.activeDensity;
+    const gran = state.activeGran;
+
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - cy;
+      const row = y * SIM_W;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        const i = row + x;
+        // Organic edge jitter driven by paper fiber permeability
+        const edgeJitter = (perm[i] - 0.96) * 0.28;
+        const nd = Math.hypot(dx, dy) * invR + edgeJitter;
+        if (nd >= 1.0) continue;
+
+        const falloff = state.water === 0 && !isWaterOnly && !isBlot
+          ? Math.min(1, (1 - nd) * r) * 0.7
+          : Math.pow(Math.max(0, 1.0 - nd * nd), isWaterOnly ? 0.65 : 0.88);
+
+        if (isBlot) {
+          // Damp tissue sponge lifts wet pigment & gently lightens dry wash
+          const liftW = Math.min(0.85, falloff * (0.28 + state.water * 0.22));
+          const keepW = 1.0 - liftW;
+          wet[i] *= (1.0 - falloff * 0.45);
+          for (let b = 0; b < LAYERS; b++) {
+            wetD[b][i] *= keepW;
+            dryD[b][i] *= (1.0 - falloff * 0.055);
+          }
+          continue;
+        }
+
+        if (isWaterOnly) {
+          // Add pure water and gently re-activate a touch of underlying dry pigment so it bleeds!
+          const wAdd = (0.09 + waterAmt * 0.36) * falloff;
+          setBleed(i, 1); // the water brush is meant to make paint move
+          wet[i] = Math.min(1.5, wet[i] + wAdd);
+          const reactivate = falloff * 0.085;
+          for (let b = 0; b < LAYERS; b++) {
+            const m = dryD[b][i] * reactivate;
+            dryD[b][i] -= m;
+            wetD[b][i] += m;
+          }
+          continue;
+        }
+
+        // Dry-brush texture skip over paper peaks when water is low
+        const skip = 1; // smooth coverage at low water (no speckled dry-brush gaps)
+        const m = falloff * skip;
+
+        // Subtle watery pool boost slightly toward brush rim for authentic watercolor softness
+        const rimFactor = 0.88 + nd * 0.22;
+        const wAdd = (0.06 + waterAmt * 0.34) * m * rimFactor;
+        setBleed(i, bleedFor(state.water));
+        wet[i] = Math.min(1.5, wet[i] + wAdd);
+
+        const pAdd = pigAmt * 0.092 * m * (waterAmt > 0.65 ? (0.85 + 0.28 * (1 - nd)) : 1.0);
+        wetD[0][i] += den[0] * pAdd;
+        wetD[1][i] += den[1] * pAdd;
+        wetD[2][i] += den[2] * pAdd;
+        wetD[3][i] += den[3] * pAdd;
+        wetD[4][i] += den[4] * pAdd;
+        wetD[5][i] += den[5] * pAdd;
+        if (den[WHITE] > 0) {
+          const keep = 1 - Math.min(0.9, den[WHITE] * pAdd * 7);
+          for (let b = 0; b < BANDS; b++) { wetD[b][i] *= keep; dryD[b][i] *= keep; }
+          wetD[WHITE][i] += den[WHITE] * pAdd;
+        }
+        wetGran[i] = Math.max(wetGran[i], gran);
+      }
+    }
+    // Let Water Brush soften and Blot / Lift gently erase crisp Detail strokes
+    if (detailHasInk && (isBlot || isWaterOnly)) {
+      const dcx = cx * DISP_SCALE, dcy = cy * DISP_SCALE;
+      const dr = r * DISP_SCALE;
+      detailCtx.save();
+      detailCtx.globalCompositeOperation = 'destination-out';
+      const grad = detailCtx.createRadialGradient(dcx, dcy, 0, dcx, dcy, dr);
+      const strength = isBlot ? Math.min(0.45, 0.22 + state.water * 0.14) : 0.045;
+      grad.addColorStop(0, `rgba(0,0,0,${strength})`);
+      grad.addColorStop(0.7, `rgba(0,0,0,${strength * 0.45})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      detailCtx.fillStyle = grad;
+      detailCtx.beginPath();
+      detailCtx.arc(dcx, dcy, dr, 0, Math.PI * 2);
+      detailCtx.fill();
+      detailCtx.restore();
+      renderDispRect(dcx - dr - 2, dcy - dr - 2, dr * 2 + 4, dr * 2 + 4);
+    }
+    markDirty(x0, y0, x1, y1);
+  }
+
+  function strokeLine(a, b, pressure) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.01) return;
+    strokeAngle = Math.atan2(dy, dx);
+    if (state.tool === 'detail') {
+      // Subdivide so rapid drags accurately detect dry vs. wet paper transitions
+      const subSteps = Math.max(1, Math.ceil(dist / 2.2));
+      let prev = a;
+      for (let k = 1; k <= subSteps; k++) {
+        const t = k / subSteps;
+        const curr = { x: a.x + dx * t, y: a.y + dy * t };
+        strokeDist += dist / subSteps;
+        taper.now = taper.from + (taper.w - taper.from) * t;
+        drawDetailSegment(prev, curr, pressure, strokeDist);
+        prev = curr;
+      }
+      return;
+    }
+    const step = state.tool === 'splatter' ? Math.max(6, state.brushSize * 0.22)
+               : Math.max(1.2, state.brushSize / (DISP_SCALE * 5.2));
+    // Thinner tips need closer stamps, or they look dotted
+    const spacing = taperActive() ? Math.max(0.6, step * Math.min(1, taper.from, taper.w)) : step;
+    const count = Math.max(1, Math.ceil(dist / spacing));
+    for (let k = 1; k <= count; k++) {
+      const t = k / count;
+      strokeDist += dist / count;
+      taper.now = taper.from + (taper.w - taper.from) * t;
+      applyStamp(a.x + dx * t, a.y + dy * t, pressure, strokeAngle, strokeDist);
+    }
+  }
+
+  function sampleCanvasColor(clientX, clientY) {
+    const pt = canvasToSim(clientX, clientY);
+    if (detailHasInk) {
+      const px = Math.max(0, Math.min(DISP_W - 1, Math.round(pt.x * DISP_SCALE)));
+      const py = Math.max(0, Math.min(DISP_H - 1, Math.round(pt.y * DISP_SCALE)));
+      const d = detailCtx.getImageData(px, py, 1, 1).data;
+      if (d[3] > 90) {
+        const hex = rgbToHex(d[0], d[1], d[2]);
+        setActiveColor(hex, 'Picked Color', 0.30);
+        showToast(`Picked ${state.activeHex}`);
+        return;
+      }
+    }
+    const ix = Math.max(0, Math.min(SIM_W - 1, Math.round(pt.x)));
+    const iy = Math.max(0, Math.min(SIM_H - 1, Math.round(pt.y)));
+    const i = iy * SIM_W + ix;
+    const sum = new Array(LAYERS).fill(0);
+    let total = 0;
+    for (let b = 0; b < LAYERS; b++) {
+      sum[b] = dryD[b][i] + wetD[b][i];
+      total += sum[b];
+    }
+    if (total < 0.02) {
+      const hex = rgbToHex(paperR[i], paperG[i], paperB[i]);
+      setActiveColor(hex, 'Paper Tint', 0.2);
+    } else {
+      // Normalize picked optical density slightly if pale so it paints richly
+      const rgb = withWhite(densityToRgb(sum, 1.0), sum[WHITE]);
+      const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+      setActiveColor(hex, 'Picked Color', 0.35, sum);
+    }
+    showToast(`Picked ${state.activeHex}`);
+  }
+
+  /* =====================================================================
+   * 9. INTERACTIVE PORCELAIN MIXING DISH (Real Subtractive Swirl Mixing!)
+   * ===================================================================== */
+  const mixCanvas = document.getElementById('mixCanvas');
+  const mCtx = mixCanvas.getContext('2d');
+  const MW = 110;
+  const MH = 64;
+  const MCELLS = MW * MH;
+  const mOff = document.createElement('canvas');
+  mOff.width = MW;
+  mOff.height = MH;
+  const mOffCtx = mOff.getContext('2d');
+  const mImg = mOffCtx.createImageData(MW, MH);
+  const mWet = new Float32Array(MCELLS);
+  const mD = Array.from({ length: LAYERS }, () => new Float32Array(MCELLS));
+  const mDNext = Array.from({ length: LAYERS }, () => new Float32Array(MCELLS));
+
+  let mDown = false;
+  let mLast = null;
+  let mDirty = true;
+  let mPickMarker = null;
+
+  function dropBlobInTray(nx, ny, density, radius = 14, strength = 0.85) {
+    const cx = nx * MW;
+    const cy = ny * MH;
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
+        const d = Math.hypot(x - cx, y - cy) / radius;
+        if (d >= 1.0) continue;
+        const f = Math.pow(1 - d * d, 0.75);
+        const i = y * MW + x;
+        mWet[i] = Math.min(1.0, mWet[i] + f * 0.85);
+        for (let b = 0; b < LAYERS; b++) {
+          mD[b][i] = mD[b][i] * (1 - f * 0.45) + density[b] * strength * f * 0.92;
+        }
+      }
+    }
+    mDirty = true;
+  }
+
+  function initMixingTray() {
+    // Start with three soft inviting starter puddles (Cerulean, Lemon Yellow, Rose Madder)
+    // Users can immediately swirl them to see green, peach & violet form physically!
+    mWet.fill(0);
+    for (let b = 0; b < LAYERS; b++) mD[b].fill(0);
+    dropBlobInTray(0.24, 0.48, PIGMENTS[8].density, 17, 0.92); // Cerulean
+    dropBlobInTray(0.50, 0.40, PIGMENTS[0].density, 17, 0.95); // Lemon Yellow
+    dropBlobInTray(0.76, 0.52, PIGMENTS[5].density, 17, 0.92); // Rose Madder
+    // Gentle initial blend so the dish looks alive immediately
+    for (let k = 0; k < 10; k++) diffuseTray();
+    renderTray();
+  }
+
+  function diffuseTray() {
+    for (let b = 0; b < LAYERS; b++) mDNext[b].set(mD[b]);
+    for (let y = 1; y < MH - 1; y++) {
+      const row = y * MW;
+      for (let x = 1; x < MW - 1; x++) {
+        const i = row + x;
+        if (mWet[i] < 0.02) continue;
+        for (let b = 0; b < LAYERS; b++) {
+          const avg = (mD[b][i - 1] + mD[b][i + 1] + mD[b][i - MW] + mD[b][i + MW]) * 0.25;
+          mDNext[b][i] += (avg - mD[b][i]) * 0.22;
+        }
+      }
+    }
+    for (let b = 0; b < LAYERS; b++) mD[b].set(mDNext[b]);
+    mDirty = true;
+  }
+
+  function swirlTray(cx, cy, vx, vy) {
+    const r = 13;
+    const x0 = Math.max(2, Math.floor(cx - r));
+    const y0 = Math.max(2, Math.floor(cy - r));
+    const x1 = Math.min(MW - 3, Math.ceil(cx + r));
+    const y1 = Math.min(MH - 3, Math.ceil(cy + r));
+
+    // Advect + blend pigments in the swirl brush footprint
+    let avg = new Array(LAYERS).fill(0);
+    let wSum = 0;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const d = Math.hypot(x - cx, y - cy) / r;
+        if (d >= 1) continue;
+        const f = 1 - d * d;
+        const i = y * MW + x;
+        if (mWet[i] > 0.02) {
+          for (let b = 0; b < LAYERS; b++) avg[b] += mD[b][i] * f;
+          wSum += f;
+        }
+      }
+    }
+    if (wSum < 0.01) return;
+    for (let b = 0; b < LAYERS; b++) avg[b] /= wSum;
+
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const d = Math.hypot(x - cx, y - cy) / r;
+        if (d >= 1) continue;
+        const f = (1 - d * d) * 0.42;
+        const i = y * MW + x;
+        // Pull pigment slightly along pointer drag vector
+        const sx = Math.max(1, Math.min(MW - 2, Math.round(x - vx * 0.55)));
+        const sy = Math.max(1, Math.min(MH - 2, Math.round(y - vy * 0.55)));
+        const si = sy * MW + sx;
+        for (let b = 0; b < LAYERS; b++) {
+          mDNext[b][i] = mD[b][i] * (1 - f) + (mD[b][si] * 0.45 + avg[b] * 0.55) * f;
+        }
+        mWet[i] = Math.min(1.0, Math.max(mWet[i], mWet[si] * 0.96, 0.38 * (1 - d)));
+      }
+    }
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const i = y * MW + x;
+        if (Math.hypot(x - cx, y - cy) < r) {
+          for (let b = 0; b < LAYERS; b++) mD[b][i] = mDNext[b][i];
+        }
+      }
+    }
+    mDirty = true;
+  }
+
+  function pickFromTray(cx, cy) {
+    const ix = Math.max(0, Math.min(MW - 1, Math.round(cx)));
+    const iy = Math.max(0, Math.min(MH - 1, Math.round(cy)));
+    const i = iy * MW + ix;
+    if (mWet[i] < 0.04) return;
+    const sum = new Float32Array(LAYERS);
+    let mag = 0;
+    for (let b = 0; b < LAYERS; b++) {
+      sum[b] = mD[b][i];
+      mag += sum[b];
+    }
+    if (mag < 0.05) return;
+    const rgb = withWhite(densityToRgb(sum, 1.0), sum[WHITE]);
+    const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+    setActiveColor(hex, 'Mixed Color', 0.38, sum, false);
+    mPickMarker = { x: cx / MW, y: cy / MH };
+  }
+
+  function renderTray() {
+    if (!mDirty) return;
+    mDirty = false;
+    const data = mImg.data;
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
+        const i = y * MW + x;
+        const p = i * 4;
+        // Soft glossy white ceramic dish background
+        const rad = Math.hypot((x / MW - 0.5) * 1.1, (y / MH - 0.5) * 1.3);
+        const ceramic = Math.max(232, Math.min(254, 253 - rad * 18));
+        const d0 = mD[0][i], d1 = mD[1][i], d2 = mD[2][i];
+        const d3 = mD[3][i], d4 = mD[4][i], d5 = mD[5][i];
+        if (d0 + d1 + d2 + d3 + d4 + d5 + mD[WHITE][i] < 0.005) {
+          data[p] = ceramic;
+          data[p + 1] = ceramic - 1;
+          data[p + 2] = ceramic - 3;
+          data[p + 3] = 255;
+        } else {
+          const t0 = fastExpNeg(d0), t1 = fastExpNeg(d1), t2 = fastExpNeg(d2);
+          const t3 = fastExpNeg(d3), t4 = fastExpNeg(d4), t5 = fastExpNeg(d5);
+          const lr = t0*M0[0] + t1*M0[1] + t2*M0[2] + t3*M0[3] + t4*M0[4] + t5*M0[5];
+          const lg = t0*M1[0] + t1*M1[1] + t2*M1[2] + t3*M1[3] + t4*M1[4] + t5*M1[5];
+          const lb = t0*M2[0] + t1*M2[1] + t2*M2[2] + t3*M2[3] + t4*M2[4] + t5*M2[5];
+          const [br, bg, bb] = withWhite([ceramic, ceramic - 1, ceramic - 3], mD[WHITE][i]);
+          data[p]     = (linToSRGB255(lr) * br) / 255;
+          data[p + 1] = (linToSRGB255(lg) * bg) / 255;
+          data[p + 2] = (linToSRGB255(lb) * bb) / 255;
+          data[p + 3] = 255;
+        }
+      }
+    }
+    mOffCtx.putImageData(mImg, 0, 0);
+    mCtx.clearRect(0, 0, mixCanvas.width, mixCanvas.height);
+    mCtx.imageSmoothingEnabled = true;
+    mCtx.drawImage(mOff, 0, 0, mixCanvas.width, mixCanvas.height);
+
+    // Subtle sampled ring indicator
+    if (mPickMarker) {
+      const mx = mPickMarker.x * mixCanvas.width;
+      const my = mPickMarker.y * mixCanvas.height;
+      mCtx.beginPath();
+      mCtx.arc(mx, my, 6, 0, Math.PI * 2);
+      mCtx.strokeStyle = 'rgba(255,255,255,0.92)';
+      mCtx.lineWidth = 2;
+      mCtx.stroke();
+      mCtx.beginPath();
+      mCtx.arc(mx, my, 7.2, 0, Math.PI * 2);
+      mCtx.strokeStyle = 'rgba(40,34,28,0.55)';
+      mCtx.lineWidth = 1;
+      mCtx.stroke();
+    }
+  }
+
+  /* =====================================================================
+   * 10. UI WIRING & STATE UPDATES
+   * ===================================================================== */
+  const activeSwatch = document.getElementById('activeSwatch');
+  const activeName = document.getElementById('activeName');
+  const activeHex = document.getElementById('activeHex');
+  const washRamp = document.getElementById('washRamp');
+  const customColorInput = document.getElementById('customColorInput');
+  const brushCursor = document.getElementById('brushCursor');
+  const wetDot = document.getElementById('wetDot');
+  const wetLabel = document.getElementById('wetLabel');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1450);
+  }
+
+  /* Picking from the gradient strip: a tint of the current colour, from thin wash to strong */
+  const ramp = { base: null, name: '', picking: false };
+  const rampMark = document.createElement('span');
+  rampMark.className = 'ramp-mark';
+  washRamp.append(rampMark);
+
+  function pickFromRamp(e) {
+    const box = washRamp.getBoundingClientRect();
+    const t = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+    const at = [0, 0.18, 0.38, 0.58, 0.80, 1], strength = [0, 0.12, 0.28, 0.50, 0.78, 1.08];
+    let k = 1;
+    while (k < at.length - 1 && t > at[k]) k++;
+    const amount = Math.max(0.05, strength[k - 1] + (strength[k] - strength[k - 1]) * (t - at[k - 1]) / (at[k] - at[k - 1]));
+    const density = ramp.base.map((v) => v * amount);
+    const hex = '#' + densityToRgb(density, 1).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    ramp.picking = true; // keep the strip on the original colour while picking
+    setActiveColor(hex, `${ramp.name} tint`, state.activeGran, density, false);
+    ramp.picking = false;
+    rampMark.style.left = `${t * 100}%`;
+    rampMark.style.display = 'block';
+  }
+  washRamp.title = 'Click or drag to pick a lighter or stronger tint';
+  washRamp.addEventListener('pointerdown', (e) => {
+    washRamp.setPointerCapture(e.pointerId);
+    pickFromRamp(e);
+  });
+  washRamp.addEventListener('pointermove', (e) => {
+    if (washRamp.hasPointerCapture(e.pointerId)) pickFromRamp(e);
+  });
+
+  function setActiveColor(hex, name, gran = 0.35, customDensity = null, syncPanHighlight = true) {
+    const [r, g, b] = hexToRgb(hex);
+    state.activeHex = hex;
+    state.activeColorName = name;
+    state.activeGran = gran;
+    state.activeDensity = customDensity ? copyDensity(customDensity) : rgbToDensity(r, g, b);
+
+    activeSwatch.style.background = hex;
+    activeName.textContent = name;
+    activeHex.textContent = hex.toLowerCase();
+    customColorInput.value = hex;
+
+    // Update luminous dilution wash ramp preview
+    if (!ramp.picking) {
+      ramp.base = copyDensity(state.activeDensity);
+      ramp.name = name;
+      rampMark.style.display = 'none';
+    }
+    const stops = [0.12, 0.28, 0.50, 0.78, 1.08].map((s) => {
+      const c = densityToRgb(ramp.base, s);
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    });
+    washRamp.style.background = `linear-gradient(90deg, #faf6ee 0%, ${stops[0]} 18%, ${stops[1]} 38%, ${stops[2]} 58%, ${stops[3]} 80%, ${stops[4]} 100%)`;
+
+    if (syncPanHighlight) {
+      document.querySelectorAll('.pan').forEach((el) => {
+        el.classList.toggle('active', el.dataset.hex.toLowerCase() === hex.toLowerCase());
+      });
+    } else {
+      document.querySelectorAll('.pan').forEach((el) => el.classList.remove('active'));
+    }
+    updateCursorStyle();
+  }
+
+  // Build pigment half-pans
+  const panGrid = document.getElementById('panGrid');
+  PIGMENTS.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'pan' + (idx === 7 ? ' active' : '');
+    btn.title = `${p.name} — Click to pick, Shift+Click to drop in dish`;
+    btn.dataset.hex = p.hex;
+    const paint = document.createElement('div');
+    paint.className = 'pan-paint';
+    paint.style.background = `radial-gradient(circle at 35% 30%, ${p.hex}ee, ${p.hex} 68%, rgba(0,0,0,0.28) 100%)`;
+    btn.appendChild(paint);
+    btn.addEventListener('click', (e) => {
+      if (state.tool === 'water' || state.tool === 'blot' || state.tool === 'picker') {
+        selectTool('round');
+      }
+      setActiveColor(p.hex, p.name, p.gran, p.density, true);
+      if (e.shiftKey) {
+        dropBlobInTray(0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5, p.density, 15, 0.94);
+        renderTray();
+        showToast(`Dropped ${p.name} in dish`);
+      }
+    });
+    panGrid.appendChild(btn);
+  });
+
+  // Build pale gradient paper preset buttons
+  const paperGrid = document.getElementById('paperGrid');
+  PAPER_PRESETS.forEach((preset) => {
+    const btn = document.createElement('button');
+    btn.className = 'paper-chip' + (preset.id === state.paperId ? ' active' : '');
+    btn.dataset.paper = preset.id;
+    btn.innerHTML = `<span class="paper-swatch" style="background:${preset.css}"></span><span>${preset.name}</span>`;
+    btn.addEventListener('click', () => {
+      state.paperId = preset.id;
+      document.querySelectorAll('.paper-chip').forEach((el) => el.classList.toggle('active', el.dataset.paper === preset.id));
+      buildPaperGradient(preset);
+      renderCanvas();
+      showToast(`Paper: ${preset.name}`);
+    });
+    paperGrid.appendChild(btn);
+  });
+
+  // Tool selection
+  function selectTool(name) {
+    state.tool = name;
+    document.querySelectorAll('.tool-btn').forEach((b) => b.classList.toggle('active', b.dataset.tool === name));
+    updateCursorStyle();
+  }
+  document.querySelectorAll('.tool-btn').forEach((b) => {
+    b.addEventListener('click', () => selectTool(b.dataset.tool));
+  });
+
+  // Size presets & sliders
+  const sizeSlider = document.getElementById('sizeSlider');
+  const sizeVal = document.getElementById('sizeVal');
+  function setBrushSize(px) {
+    const v = Math.max(4, Math.min(130, Math.round(px)));
+    state.brushSize = v;
+    sizeSlider.value = v;
+    sizeVal.textContent = `${v} px`;
+    document.querySelectorAll('.size-dot-btn').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.size) === v);
+    });
+    updateCursorStyle();
+  }
+  sizeSlider.addEventListener('input', () => setBrushSize(Number(sizeSlider.value)));
+  document.querySelectorAll('.size-dot-btn').forEach((b) => {
+    b.addEventListener('click', () => setBrushSize(Number(b.dataset.size)));
+  });
+
+  const waterSlider = document.getElementById('waterSlider');
+  const waterVal = document.getElementById('waterVal');
+  waterSlider.addEventListener('input', () => {
+    state.water = Number(waterSlider.value) / 100;
+    waterVal.textContent = `${waterSlider.value}%`;
+  });
+
+  const pigmentSlider = document.getElementById('pigmentSlider');
+  const pigmentVal = document.getElementById('pigmentVal');
+  pigmentSlider.addEventListener('input', () => {
+    state.pigment = Number(pigmentSlider.value) / 100;
+    pigmentVal.textContent = `${pigmentSlider.value}%`;
+  });
+
+  const fadeSlider = document.getElementById('fadeSlider');
+  const fadeVal = document.getElementById('fadeVal');
+  fadeSlider.addEventListener('input', () => {
+    state.fade = Number(fadeSlider.value) / 100;
+    fadeVal.textContent = `${fadeSlider.value}%`;
+  });
+
+  const drySlider = document.getElementById('drySlider');
+  const dryVal = document.getElementById('dryVal');
+  drySlider.addEventListener('input', () => {
+    state.drySpeed = Number(drySlider.value) / 100;
+    dryVal.textContent = `${drySlider.value}%`;
+  });
+
+  customColorInput.addEventListener('input', () => {
+    if (state.tool === 'water' || state.tool === 'blot' || state.tool === 'picker') {
+      selectTool('round');
+    }
+    setActiveColor(customColorInput.value, 'Custom Color', 0.30, null, false);
+  });
+
+  // Mixing dish controls
+  const modeMixBtn = document.getElementById('modeMix');
+  const modeDabBtn = document.getElementById('modeDab');
+  modeMixBtn.addEventListener('click', () => {
+    state.trayMode = 'mix';
+    modeMixBtn.classList.add('active');
+    modeDabBtn.classList.remove('active');
+  });
+  modeDabBtn.addEventListener('click', () => {
+    state.trayMode = 'dab';
+    modeDabBtn.classList.add('active');
+    modeMixBtn.classList.remove('active');
+  });
+
+  document.getElementById('btnTrayDab').addEventListener('click', () => {
+    dropBlobInTray(0.2 + Math.random() * 0.6, 0.25 + Math.random() * 0.5, state.activeDensity, 15, 0.94);
+    renderTray();
+  });
+  document.getElementById('btnTrayWater').addEventListener('click', () => {
+    for (let i = 0; i < MCELLS; i++) {
+      for (let b = 0; b < LAYERS; b++) mD[b][i] *= 0.80;
+    }
+    for (let k = 0; k < 6; k++) diffuseTray();
+    renderTray();
+    showToast('Dish diluted with water');
+  });
+  document.getElementById('btnTrayClear').addEventListener('click', () => {
+    mWet.fill(0);
+    for (let b = 0; b < LAYERS; b++) mD[b].fill(0);
+    mPickMarker = null;
+    mDirty = true;
+    renderTray();
+  });
+
+  function trayPt(e) {
+    const rect = mixCanvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * MW,
+      y: ((e.clientY - rect.top) / rect.height) * MH,
+    };
+  }
+  mixCanvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    mixCanvas.setPointerCapture(e.pointerId);
+    mDown = true;
+    const pt = trayPt(e);
+    mLast = pt;
+    if (state.trayMode === 'dab' || e.shiftKey) {
+      dropBlobInTray(pt.x / MW, pt.y / MH, state.activeDensity, 14, 0.95);
+    } else {
+      pickFromTray(pt.x, pt.y);
+      mDirty = true;
+    }
+    renderTray();
+  });
+  mixCanvas.addEventListener('pointermove', (e) => {
+    if (!mDown) return;
+    const pt = trayPt(e);
+    const vx = pt.x - mLast.x;
+    const vy = pt.y - mLast.y;
+    if (state.trayMode === 'dab' || e.shiftKey) {
+      dropBlobInTray(pt.x / MW, pt.y / MH, state.activeDensity, 12, 0.88);
+    } else {
+      swirlTray(pt.x, pt.y, vx, vy);
+      pickFromTray(pt.x, pt.y);
+    }
+    mLast = pt;
+    renderTray();
+  });
+  window.addEventListener('pointerup', () => { mDown = false; mLast = null; });
+
+  // Saved custom mix swatch wells
+  document.querySelectorAll('.saved-well').forEach((el) => {
+    const slot = Number(el.dataset.slot);
+    el.addEventListener('click', () => {
+      const saved = state.savedMixes[slot];
+      if (!saved) {
+        state.savedMixes[slot] = {
+          hex: state.activeHex,
+          name: state.activeColorName,
+          gran: state.activeGran,
+          density: copyDensity(state.activeDensity),
+        };
+        el.style.background = state.activeHex;
+        el.classList.add('filled');
+        el.title = `${state.activeColorName} (${state.activeHex}) — Click to use, Right-click to replace`;
+        showToast('Saved mix to swatch dish');
+      } else {
+        if (state.tool === 'water' || state.tool === 'blot' || state.tool === 'picker') {
+          selectTool('round');
+        }
+        setActiveColor(saved.hex, saved.name, saved.gran, saved.density, false);
+      }
+    });
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      state.savedMixes[slot] = {
+        hex: state.activeHex,
+        name: state.activeColorName,
+        gran: state.activeGran,
+        density: copyDensity(state.activeDensity),
+      };
+      el.style.background = state.activeHex;
+      el.classList.add('filled');
+      el.title = `${state.activeColorName} (${state.activeHex}) — Click to use, Right-click to replace`;
+      showToast('Updated saved mix swatch');
+    });
+  });
+
+  // Top bar actions
+  document.getElementById('btnUndo').addEventListener('click', doUndo);
+  document.getElementById('btnRedo').addEventListener('click', doRedo);
+  document.getElementById('btnMist').addEventListener('click', mistPaper);
+  document.getElementById('btnDry').addEventListener('click', () => {
+    if (totalWetMass < 1) { showToast('Paper is already dry'); return; }
+    pushUndo();
+    dryAllNow();
+    showToast('All washes dried — ready for glazing');
+  });
+  document.getElementById('btnClear').addEventListener('click', () => {
+    pushUndo();
+    wet.fill(0);
+    wetGran.fill(0);
+    for (let b = 0; b < LAYERS; b++) {
+      wetD[b].fill(0);
+      dryD[b].fill(0);
+    }
+    totalWetMass = 0;
+    detailCtx.clearRect(0, 0, DISP_W, DISP_H);
+    resetDetailBounds();
+    dMinX = SIM_W; dMinY = SIM_H; dMaxX = -1; dMaxY = -1;
+    currentPaperSeed = Math.floor(Math.random() * 9000) + 1;
+    buildPaperHeightfield(currentPaperSeed);
+    const preset = PAPER_PRESETS.find((p) => p.id === state.paperId) || PAPER_PRESETS[0];
+    buildPaperGradient(preset);
+    needsFullRender = true;
+    renderCanvas();
+    updateWetIndicator();
+    showToast('Fresh pale gradient sheet ready');
+  });
+
+  /* ── Hide / Show Toolbars (Focus Mode) ───────────────────────────────── */
+  const studioEl = document.querySelector('.studio');
+  let toolbarsHidden = false;
+  function setToolbarsHidden(hidden) {
+    toolbarsHidden = hidden;
+    studioEl.classList.toggle('zen', hidden);
+    requestAnimationFrame(() => fitCanvas());
+    if (hidden) showToast('Toolbars hidden — press H or Tab to restore');
+  }
+  document.getElementById('btnHideToolbars').addEventListener('click', () => setToolbarsHidden(true));
+  document.getElementById('btnShowToolbars').addEventListener('click', () => setToolbarsHidden(false));
+
+  /* ── Dynamic Canvas Resizing (Center / Scale / Fresh Sheet) ──────────── */
+  const RESIZE_PRESETS = [
+    { name: '3:2 Wide',    w: 1260, h: 840,  sw: 30, sh: 20 },
+    { name: '4:3 Classic', w: 1200, h: 900,  sw: 28, sh: 21 },
+    { name: '16:9 Cinema', w: 1440, h: 810,  sw: 32, sh: 18 },
+    { name: '1:1 Square',  w: 1020, h: 1020, sw: 24, sh: 24 },
+    { name: '2:3 Tall',    w: 840,  h: 1260, sw: 20, sh: 30 },
+    { name: '4:5 Print',   w: 960,  h: 1200, sw: 22, sh: 27 },
+  ];
+
+  const resizeModal = document.getElementById('resizeModal');
+  const resizePresetGrid = document.getElementById('resizePresetGrid');
+  const resizeWInput = document.getElementById('resizeW');
+  const resizeHInput = document.getElementById('resizeH');
+  const canvasSizeLabel = document.getElementById('canvasSizeLabel');
+  let selectedResizeMode = 'center';
+
+  function updatePresetHighlight() {
+    const curW = Number(resizeWInput.value);
+    const curH = Number(resizeHInput.value);
+    resizePresetGrid.querySelectorAll('.preset-card').forEach((card) => {
+      card.classList.toggle('active', Number(card.dataset.w) === curW && Number(card.dataset.h) === curH);
+    });
+  }
+
+  RESIZE_PRESETS.forEach((p) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-card';
+    btn.dataset.w = p.w;
+    btn.dataset.h = p.h;
+    btn.innerHTML = `<span class="preset-shape" style="width:${p.sw}px;height:${p.sh}px"></span><span class="preset-name">${p.name}</span><span class="preset-dim">${p.w}×${p.h}</span>`;
+    btn.addEventListener('click', () => {
+      resizeWInput.value = p.w;
+      resizeHInput.value = p.h;
+      updatePresetHighlight();
+    });
+    resizePresetGrid.appendChild(btn);
+  });
+
+  resizeWInput.addEventListener('input', updatePresetHighlight);
+  resizeHInput.addEventListener('input', updatePresetHighlight);
+
+  document.querySelectorAll('.resize-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedResizeMode = btn.dataset.mode;
+      document.querySelectorAll('.resize-mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  function openResizeModal() {
+    resizeWInput.value = DISP_W;
+    resizeHInput.value = DISP_H;
+    updatePresetHighlight();
+    resizeModal.classList.add('open');
+  }
+  function closeResizeModal() {
+    resizeModal.classList.remove('open');
+  }
+
+  function resizeCanvas(targetW, targetH, mode = 'center') {
+    const clampedW = Math.max(360, Math.min(1800, Math.round(targetW / DISP_SCALE) * DISP_SCALE));
+    const clampedH = Math.max(360, Math.min(1800, Math.round(targetH / DISP_SCALE) * DISP_SCALE));
+    const newSimW = clampedW / DISP_SCALE;
+    const newSimH = clampedH / DISP_SCALE;
+    const newCells = newSimW * newSimH;
+
+    const oldSimW = SIM_W, oldSimH = SIM_H;
+    const oldDispW = DISP_W, oldDispH = DISP_H;
+    const oldWet = wet, oldWetGran = wetGran, oldWetD = wetD, oldDryD = dryD;
+
+    // Backup detailCanvas if needed
+    let oldDetail = null;
+    if (mode !== 'clear' && detailHasInk) {
+      oldDetail = document.createElement('canvas');
+      oldDetail.width = oldDispW;
+      oldDetail.height = oldDispH;
+      oldDetail.getContext('2d').drawImage(detailCanvas, 0, 0);
+    }
+
+    // Update global dimensions & reallocate buffers
+    SIM_W = newSimW;
+    SIM_H = newSimH;
+    CELLS = newCells;
+    DISP_W = clampedW;
+    DISP_H = clampedH;
+
+    paintCanvas.width = DISP_W;
+    paintCanvas.height = DISP_H;
+    simCanvas.width = SIM_W;
+    simCanvas.height = SIM_H;
+    simImg = sCtx.createImageData(SIM_W, SIM_H);
+    simPixels = simImg.data;
+    paperTexCanvas.width = DISP_W;
+    paperTexCanvas.height = DISP_H;
+    detailCanvas.width = DISP_W;
+    detailCanvas.height = DISP_H;
+
+    wet = new Float32Array(CELLS);
+    wetNext = new Float32Array(CELLS);
+    wetGran = new Float32Array(CELLS);
+    wetBleed = new Float32Array(CELLS).fill(1);
+    grain = new Float32Array(CELLS);
+    perm = new Float32Array(CELLS);
+    paperR = new Float32Array(CELLS);
+    paperG = new Float32Array(CELLS);
+    paperB = new Float32Array(CELLS);
+    wetD = Array.from({ length: LAYERS }, () => new Float32Array(CELLS));
+    wetDNext = Array.from({ length: LAYERS }, () => new Float32Array(CELLS));
+    dryD = Array.from({ length: LAYERS }, () => new Float32Array(CELLS));
+
+    const sampleBilinear = (src, sx, sy) => {
+      const x = Math.max(0, Math.min(oldSimW - 1.001, sx));
+      const y = Math.max(0, Math.min(oldSimH - 1.001, sy));
+      const x0 = Math.floor(x), y0 = Math.floor(y);
+      const fx = x - x0, fy = y - y0;
+      const i00 = y0 * oldSimW + x0;
+      const a = src[i00] * (1 - fx) + src[i00 + 1] * fx;
+      const b = src[i00 + oldSimW] * (1 - fx) + src[i00 + oldSimW + 1] * fx;
+      return a * (1 - fy) + b * fy;
+    };
+
+    if (mode === 'center') {
+      const ox = Math.floor((newSimW - oldSimW) / 2);
+      const oy = Math.floor((newSimH - oldSimH) / 2);
+      for (let y = 0; y < oldSimH; y++) {
+        const dy = y + oy;
+        if (dy < 0 || dy >= newSimH) continue;
+        for (let x = 0; x < oldSimW; x++) {
+          const dx = x + ox;
+          if (dx < 0 || dx >= newSimW) continue;
+          const si = y * oldSimW + x;
+          const di = dy * newSimW + dx;
+          wet[di] = oldWet[si];
+          wetGran[di] = oldWetGran[si];
+          for (let b = 0; b < LAYERS; b++) {
+            wetD[b][di] = oldWetD[b][si];
+            dryD[b][di] = oldDryD[b][si];
+          }
+        }
+      }
+      if (oldDetail) {
+        const dox = ox * DISP_SCALE;
+        const doy = oy * DISP_SCALE;
+        detailCtx.drawImage(oldDetail, dox, doy);
+        const nx0 = Math.max(0, detailBounds.x0 + dox);
+        const ny0 = Math.max(0, detailBounds.y0 + doy);
+        const nx1 = Math.min(DISP_W, detailBounds.x1 + dox);
+        const ny1 = Math.min(DISP_H, detailBounds.y1 + doy);
+        if (nx1 > nx0 && ny1 > ny0) {
+          detailHasInk = true;
+          detailBounds = { x0: nx0, y0: ny0, x1: nx1, y1: ny1 };
+        } else {
+          resetDetailBounds();
+        }
+      } else {
+        resetDetailBounds();
+      }
+    } else if (mode === 'scale') {
+      const sxRatio = (oldSimW - 1) / Math.max(1, newSimW - 1);
+      const syRatio = (oldSimH - 1) / Math.max(1, newSimH - 1);
+      for (let y = 0; y < newSimH; y++) {
+        const sy = y * syRatio;
+        for (let x = 0; x < newSimW; x++) {
+          const sx = x * sxRatio;
+          const di = y * newSimW + x;
+          wet[di] = sampleBilinear(oldWet, sx, sy);
+          wetGran[di] = sampleBilinear(oldWetGran, sx, sy);
+          for (let b = 0; b < LAYERS; b++) {
+            wetD[b][di] = sampleBilinear(oldWetD[b], sx, sy);
+            dryD[b][di] = sampleBilinear(oldDryD[b], sx, sy);
+          }
+        }
+      }
+      if (oldDetail) {
+        detailCtx.imageSmoothingEnabled = true;
+        detailCtx.imageSmoothingQuality = 'high';
+        detailCtx.drawImage(oldDetail, 0, 0, DISP_W, DISP_H);
+        const rx = DISP_W / oldDispW;
+        const ry = DISP_H / oldDispH;
+        detailHasInk = true;
+        detailBounds = {
+          x0: Math.max(0, Math.floor(detailBounds.x0 * rx)),
+          y0: Math.max(0, Math.floor(detailBounds.y0 * ry)),
+          x1: Math.min(DISP_W, Math.ceil(detailBounds.x1 * rx)),
+          y1: Math.min(DISP_H, Math.ceil(detailBounds.y1 * ry)),
+        };
+      } else {
+        resetDetailBounds();
+      }
+    } else {
+      resetDetailBounds();
+      currentPaperSeed = Math.floor(Math.random() * 9000) + 1;
+    }
+
+    // Rebuild paper heightfield & pale gradient at the new size
+    buildPaperHeightfield(currentPaperSeed);
+    const preset = PAPER_PRESETS.find((p) => p.id === state.paperId) || PAPER_PRESETS[0];
+    buildPaperGradient(preset);
+
+    // Clear undo/redo stacks (snapshot array lengths changed)
+    undoStack.length = 0;
+    redoStack.length = 0;
+    updateHistoryButtons();
+
+    // Activate sim box only if wet cells remain
+    let hasWet = false;
+    let wetSum = 0;
+    for (let i = 0; i < CELLS; i++) {
+      if (wet[i] > 0.0025) { hasWet = true; wetSum += wet[i]; }
+    }
+    totalWetMass = wetSum;
+    if (hasWet) {
+      dMinX = 1; dMinY = 1; dMaxX = SIM_W - 2; dMaxY = SIM_H - 2;
+    } else {
+      dMinX = SIM_W; dMinY = SIM_H; dMaxX = -1; dMaxY = -1;
+    }
+
+    canvasSizeLabel.textContent = `${DISP_W}×${DISP_H}`;
+    needsFullRender = true;
+    fitCanvas();
+    renderCanvas();
+    updateWetIndicator();
+    showToast(`Canvas resized to ${DISP_W}×${DISP_H}`);
+  }
+
+  document.getElementById('btnResize').addEventListener('click', openResizeModal);
+  document.getElementById('btnCloseResize').addEventListener('click', closeResizeModal);
+  document.getElementById('btnCancelResize').addEventListener('click', closeResizeModal);
+  resizeModal.addEventListener('click', (e) => {
+    if (e.target === resizeModal) closeResizeModal();
+  });
+  document.getElementById('btnApplyResize').addEventListener('click', () => {
+    const w = Number(resizeWInput.value) || DISP_W;
+    const h = Number(resizeHInput.value) || DISP_H;
+    closeResizeModal();
+    resizeCanvas(w, h, selectedResizeMode);
+  });
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = `Tuleeka-${Date.now()}.png`;
+    link.href = paintCanvas.toDataURL('image/png');
+    link.click();
+    showToast('Exported PNG painting');
+  });
+
+  /* =====================================================================
+   * 11. CANVAS POINTER EVENTS & RESPONSIVE LAYOUT
+   * ===================================================================== */
+  function updateCursorStyle() {
+    const rect = paintCanvas.getBoundingClientRect();
+    const scale = rect.width ? rect.width / DISP_W : 1;
+    const isPick = altPicking || state.tool === 'picker';
+    if (isPick) {
+      brushCursor.style.width = '18px';
+      brushCursor.style.height = '18px';
+      brushCursor.style.borderColor = 'rgba(30,30,30,0.9)';
+      brushCursor.style.background = 'transparent';
+      return;
+    }
+    if (state.tool === 'detail') {
+      const tip = Math.max(4, detailTipWidth(0.7) * scale);
+      brushCursor.style.width = `${tip}px`;
+      brushCursor.style.height = `${tip}px`;
+      brushCursor.style.borderColor = 'rgba(30, 26, 22, 0.85)';
+      brushCursor.style.background = `${state.activeHex}66`;
+      return;
+    }
+    const visualFactor = state.tool === 'flat' ? 1.25 : 1.0;
+    const d = Math.max(8, state.brushSize * visualFactor * scale * 1.12);
+    brushCursor.style.width = `${d}px`;
+    brushCursor.style.height = `${d}px`;
+    if (state.tool === 'water') {
+      brushCursor.style.borderColor = 'rgba(62, 138, 184, 0.85)';
+      brushCursor.style.background = 'rgba(130, 195, 232, 0.14)';
+    } else if (state.tool === 'blot') {
+      brushCursor.style.borderColor = 'rgba(120, 108, 92, 0.78)';
+      brushCursor.style.background = 'rgba(255, 252, 245, 0.25)';
+    } else {
+      brushCursor.style.borderColor = 'rgba(42, 36, 30, 0.65)';
+      brushCursor.style.background = `${state.activeHex}24`;
+    }
+  }
+
+  window.addEventListener('pointerup', taperEnd, true);
+  window.addEventListener('pointerup', washEnd, true); // after the taper tail, so the rim includes it
+
+  const taperBtn = document.createElement('button');
+  taperBtn.type = 'button';
+  taperBtn.id = 'btnTaper';
+  taperBtn.className = 'btn';
+  taperBtn.textContent = 'Tapered stroke: off';
+  taperBtn.title = 'Pointed starts and ends (Round, Flat and Detail)';
+  taperBtn.setAttribute('aria-pressed', 'false');
+  taperBtn.addEventListener('click', () => {
+    taper.on = !taper.on;
+    taper.from = taper.w = taper.now = 1;
+    taperBtn.textContent = `Tapered stroke: ${taper.on ? 'on' : 'off'}`;
+    taperBtn.setAttribute('aria-pressed', String(taper.on));
+    taperBtn.classList.toggle('primary', taper.on);
+  });
+  document.getElementById('sizeSlider').closest('.section').append(taperBtn);
+
+  const edgeBtn = document.createElement('button');
+  edgeBtn.type = 'button';
+  edgeBtn.id = 'btnEdges';
+  edgeBtn.className = 'btn primary';
+  edgeBtn.textContent = 'Dried edges: on';
+  edgeBtn.title = 'Crisp, darker edges when dry (Round and Flat). Turn off for soft bleeding.';
+  edgeBtn.setAttribute('aria-pressed', 'true');
+  edgeBtn.addEventListener('click', () => {
+    crisp.on = !crisp.on;
+    edgeBtn.textContent = `Dried edges: ${crisp.on ? 'on' : 'off'}`;
+    edgeBtn.setAttribute('aria-pressed', String(crisp.on));
+    edgeBtn.classList.toggle('primary', crisp.on);
+  });
+  taperBtn.after(edgeBtn);
+
+  paintCanvas.addEventListener('pointerenter', () => {
+    brushCursor.style.display = 'block';
+    updateCursorStyle();
+  });
+  paintCanvas.addEventListener('pointerleave', () => {
+    brushCursor.style.display = 'none';
+  });
+
+  paintCanvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.altKey || state.tool === 'picker') {
+      sampleCanvasColor(e.clientX, e.clientY);
+      if (state.tool === 'picker') selectTool('round');
+      return;
+    }
+    paintCanvas.setPointerCapture(e.pointerId);
+    pushUndo();
+    isPainting = true;
+    strokeDist = 0;
+    const pt = canvasToSim(e.clientX, e.clientY);
+    lastPt = pt;
+    const pressure = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.7;
+    taperBegin(e);
+    washBegin(e);
+    applyStamp(pt.x, pt.y, pressure, strokeAngle, 0);
+  });
+
+  paintCanvas.addEventListener('pointermove', (e) => {
+    brushCursor.style.left = `${e.clientX}px`;
+    brushCursor.style.top = `${e.clientY}px`;
+    if (!isPainting) return;
+    const pt = canvasToSim(e.clientX, e.clientY);
+    const pressure = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.7;
+    taperMove(e);
+    if (lastPt) strokeLine(lastPt, pt, pressure);
+    lastPt = pt;
+  });
+
+  window.addEventListener('pointerup', () => {
+    isPainting = false;
+    lastPt = null;
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Alt') { altPicking = true; updateCursorStyle(); }
+    if (e.key === 'Escape' && resizeModal.classList.contains('open')) {
+      closeResizeModal();
+      return;
+    }
+    if (e.target.tagName === 'INPUT') {
+      if (e.key === 'Enter' && resizeModal.classList.contains('open')) {
+        document.getElementById('btnApplyResize').click();
+      }
+      return;
+    }
+    if (resizeModal.classList.contains('open')) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) doRedo(); else doUndo();
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      setToolbarsHidden(!toolbarsHidden);
+      return;
+    }
+    if (e.key.toLowerCase() === 'h') {
+      setToolbarsHidden(!toolbarsHidden);
+      return;
+    }
+    if (e.key === '[') setBrushSize(state.brushSize - 6);
+    if (e.key === ']') setBrushSize(state.brushSize + 6);
+    if (e.key.toLowerCase() === 'w') selectTool('water');
+    if (e.key.toLowerCase() === 'b') selectTool('round');
+    if (e.key.toLowerCase() === 'd') {
+      if (totalWetMass > 1) { pushUndo(); dryAllNow(); showToast('Washes dried'); }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'Alt') { altPicking = false; updateCursorStyle(); }
+  });
+
+  // Fit paper sheet beautifully inside center stage while keeping exact aspect ratio
+  const stage = document.getElementById('stage');
+  function fitCanvas() {
+    const padX = toolbarsHidden ? 16 : 20;
+    const padY = toolbarsHidden ? 16 : 36;
+    const availW = Math.max(240, stage.clientWidth - padX);
+    const availH = Math.max(160, stage.clientHeight - padY);
+    const aspect = DISP_W / DISP_H;
+    let w = availW;
+    let h = w / aspect;
+    if (h > availH) {
+      h = availH;
+      w = h * aspect;
+    }
+    paintCanvas.style.width = `${Math.floor(w)}px`;
+    paintCanvas.style.height = `${Math.floor(h)}px`;
+    updateCursorStyle();
+  }
+  window.addEventListener('resize', fitCanvas);
+
+  function updateWetIndicator() {
+    if (totalWetMass > 2) {
+      wetDot.classList.add('active');
+      const refWet = 4500 * (CELLS / (420 * 280));
+      const pct = Math.min(100, Math.round((totalWetMass / Math.max(1, refWet)) * 100));
+      wetLabel.textContent = pct > 35 ? 'Very wet' : pct > 10 ? 'Damp' : 'Drying...';
+    } else {
+      wetDot.classList.remove('active');
+      wetLabel.textContent = 'Paper dry';
+    }
+  }
+
+  /* =====================================================================
+   * 12. MAIN ANIMATION LOOP (Sleeps when idle!)
+   * ===================================================================== */
+  let frameCount = 0;
+  function tick() {
+    const changed = stepSimulation();
+    if (changed || needsFullRender) {
+      renderCanvas();
+    }
+    if ((frameCount++ & 7) === 0) updateWetIndicator();
+    requestAnimationFrame(tick);
+  }
+
+  // Boot studio onto a clean, luminous pale gradient watercolor paper sheet
+  buildPaperHeightfield(13);
+  buildPaperGradient(PAPER_PRESETS[0]);
+  setActiveColor(PIGMENTS[7].hex, PIGMENTS[7].name, PIGMENTS[7].gran, PIGMENTS[7].density, true);
+  initMixingTray();
+  fitCanvas();
+  renderCanvas();
+  updateHistoryButtons();
+  tick();
+})();
+</script>
+
+<script id="ux-upgrade-js">
+/* Layout and presentation only: existing controls are moved or relabelled, their handlers stay attached */
+(function(){
+  var $=function(s){return document.querySelector(s)}, all=function(s){return document.querySelectorAll(s)};
+  var studio=$('.studio'), tools=$('.tools-panel'), palette=$('.palette-panel');
+  function svg(p){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'}
+  function make(cls,label,html){var b=document.createElement('button');b.className=cls;b.title=label;b.setAttribute('aria-label',label);b.innerHTML=html;return b}
+  var drop='<path d="M12 3l5.500 5.500a8 8 0 1 1-11 0z"/>';
+  var plus='<path d="M12 5v14M5 12h14"/>';
+
+  all('.tool-btn,.topbar .btn,.pan,.saved-well,.size-dot-btn').forEach(function(b){
+    b.setAttribute('aria-label',b.title||b.textContent.trim());
+  });
+  all('.paper-chip').forEach(function(b){b.title=b.textContent.trim();b.setAttribute('aria-label',b.title)});
+
+  var rail=document.createElement('nav'); rail.className='rail'; rail.setAttribute('aria-label','Tools');
+  var sep=document.createElement('div'); sep.className='rail-sep';
+  var adjust=make('adjust','Brush and paper settings',svg('<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'));
+  var collapse=make('collapse','Show or hide brushes',svg('<path d="M6 15l6-6 6 6"/>'));
+  rail.append($('#toolGrid'),sep,adjust,collapse); studio.append(rail);
+  collapse.setAttribute('aria-expanded','true');
+  collapse.onclick=function(){collapse.setAttribute('aria-expanded',!rail.classList.toggle('closed'))};
+
+  var color=make('fab','Colors and mixing dish','<i></i>'); rail.insertBefore(color,collapse);
+  function drawer(btn,panel,open){
+    panel.classList.toggle('open',open); btn.setAttribute('aria-expanded',open);
+  }
+  [[adjust,tools],[color,palette]].forEach(function(d){
+    drawer(d[0],d[1],false);
+    d[0].onclick=function(){drawer(d[0],d[1],!d[1].classList.contains('open'))};
+  });
+  function closeAll(){drawer(adjust,tools,false);drawer(color,palette,false)}
+  addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+  $('#paintCanvas').addEventListener('pointerdown',function(){if(innerWidth<900)closeAll()});
+
+  function icon(el,paths,label){
+    el.setAttribute('aria-label',label); el.title=el.title||label; el.innerHTML=svg(paths);
+  }
+  var sliders={waterSlider:[drop,'Water / Bleed'],pigmentSlider:['<circle cx="12" cy="12" r="8" fill="currentColor"/>','Pigment Load'],fadeSlider:['<path d="M4 6h16M6 10h12M8 14h8M10 18h4"/>','Gradient Fade'],drySlider:['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>','Dry Speed']};
+  Object.keys(sliders).forEach(function(id){
+    var r=document.getElementById(id), s=r.closest('.control-row').querySelector('.control-head span');
+    icon(s,sliders[id][0],sliders[id][1]); r.setAttribute('aria-label',sliders[id][1]);
+  });
+  $('#sizeSlider').setAttribute('aria-label','Brush size');
+  icon($('#modeMix'),'<path d="M20 12a8 8 0 1 1-8-8 5 5 0 1 1-5 5"/>','Mix and pick');
+  icon($('#modeDab'),'<circle cx="12" cy="12" r="6" fill="currentColor"/>','Dab paint');
+  icon($('#btnTrayDab'),plus,'Drop color');
+  icon($('#btnTrayWater'),drop,'Add water');
+  icon($('#btnTrayClear'),'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>','Clean dish');
+
+  function sync(){
+    all('.tool-btn,.size-dot-btn,.paper-chip,.pan,.mode-pill').forEach(function(b){b.setAttribute('aria-pressed',b.classList.contains('active'))});
+    all('input[type=range]').forEach(function(r){r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%')});
+    color.firstChild.style.background=$('#activeHex').textContent;
+  }
+  new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
+  document.addEventListener('input',sync);
+  $('#toast').setAttribute('role','status');
+  var keys={'[data-tool=round]':'B','[data-tool=water]':'W','#btnDry':'D'};
+  Object.keys(keys).forEach(function(k){var e=$(k); e.title+=' ('+keys[k]+')'});
+  all('input[type=range]').forEach(function(r){r.title=r.getAttribute('aria-label')});
+  var tip=document.createElement('div'); tip.className='tip'; tip.setAttribute('aria-hidden','true'); document.body.append(tip);
+  function hide(){tip.style.display='none'}
+  function show(e){
+    var el=e.target.closest&&e.target.closest('[title],[data-tip]');
+    if(!el){hide();return}
+    if(el.title){
+      el.dataset.tip=el.title; el.removeAttribute('title');
+      if(el.matches('button,input')) el.setAttribute('aria-label',el.dataset.tip);
+    }
+    tip.textContent=el.dataset.tip; tip.style.display='block';
+    var r=el.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight, side=el.closest('.rail');
+    var x=side?r.right+8:r.left+r.width/2-w/2;
+    var y=side?r.top+r.height/2-h/2:r.bottom+8;
+    if(y+h>innerHeight-4) y=r.top-h-8;
+    tip.style.left=Math.max(4,Math.min(x,innerWidth-w-4))+'px'; tip.style.top=Math.max(4,y)+'px';
+  }
+  document.addEventListener('pointerover',show);
+  document.addEventListener('focusin',show);
+  ['pointerdown','keydown','focusout','scroll'].forEach(function(n){document.addEventListener(n,hide,true)});
+  sync(); dispatchEvent(new Event('resize'));
+})();
+</script>
+</body>
+</html>
